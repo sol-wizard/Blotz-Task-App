@@ -3,6 +3,7 @@ import { isAxiosError } from "axios";
 import { showErrorToast } from "@/shared/util/show-error-toast";
 import * as Sentry from "@sentry/react-native";
 import i18n from "@/i18n";
+import { isSessionKeptError } from "@/shared/services/api/refresh-failure";
 
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({
@@ -13,7 +14,7 @@ export const queryClient = new QueryClient({
       if (query.meta?.silent) return;
 
       if (__DEV__) console.error("[Query Error]", error);
-      const sentryEventId = Sentry.captureException(error, { tags: { source: "query" } });
+      const sentryEventId = reportToSentry(error, "query");
 
       showErrorToast(getErrorMessage(error), {
         sentryEventId,
@@ -29,7 +30,7 @@ export const queryClient = new QueryClient({
       if (mutation.meta?.silent) return;
 
       if (__DEV__) console.error("[Mutation Error]", error);
-      const sentryEventId = Sentry.captureException(error, { tags: { source: "mutation" } });
+      const sentryEventId = reportToSentry(error, "mutation");
 
       showErrorToast(getErrorMessage(error, mutation.meta), {
         sentryEventId,
@@ -42,6 +43,8 @@ export const queryClient = new QueryClient({
       staleTime: Infinity,
       gcTime: 5 * 60 * 1000,
       retry: (failureCount, error) => {
+        // Each retry would force another token refresh against a server that just failed.
+        if (isSessionKeptError(error)) return false;
         const status = isAxiosError(error) ? error.response?.status : undefined;
         if (status && status < 500) {
           return false;
@@ -63,6 +66,13 @@ export const queryClient = new QueryClient({
 // No response at all: the phone is offline, so 「反馈」 is left out (it could not be sent either).
 function isNoConnection(error: unknown): boolean {
   return isAxiosError(error) && !error.response;
+}
+
+// A kept-session failure is already reported once as `token_refresh_failed`; reporting it
+// again here would add one event per failed request. Returns the event id for the toast's 「反馈」.
+function reportToSentry(error: unknown, source: "query" | "mutation"): string | undefined {
+  if (isSessionKeptError(error)) return undefined;
+  return Sentry.captureException(error, { tags: { source } });
 }
 
 function getErrorMessage(error: unknown, meta?: Record<string, unknown>): string {
