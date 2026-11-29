@@ -4,6 +4,9 @@ const { androidWidgetConfig, iosWidgetConfig } = widgetConfig;
 
 export default {
   expo: {
+    locales: {
+      "zh-Hans": "./src/i18n/locales/zh/native.json",
+    },
     // APP_DISPLAY_NAME lets a test-lane build (e.g. "Blotz V2") show a distinct icon
     // label while keeping the same bundle ID; see the v2-preview profile in eas.json.
     name: process.env.APP_DISPLAY_NAME ?? "BlotzTask",
