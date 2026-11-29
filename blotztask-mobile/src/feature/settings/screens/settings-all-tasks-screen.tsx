@@ -1,3 +1,4 @@
+import { useNow } from "@/shared/hooks/use-now";
 import React, { useEffect, useState } from "react";
 import { TaskDetailDTO } from "@/shared/models/task-detail-dto";
 import { ActivityIndicator, FlatList, View, Text, Pressable } from "react-native";
@@ -18,6 +19,7 @@ import { analytics } from "@/shared/services/analytics";
 import { SCREEN_NAMES } from "@/shared/constants/posthog-events";
 
 export default function SettingsAllTasksScreen() {
+  const now = useNow();
   const [selectedStatus, setSelectedStatus] = useState<TaskStatusType>("All");
 
   const { isDeleting, deleteTask } = useTaskMutations();
@@ -28,14 +30,20 @@ export default function SettingsAllTasksScreen() {
     analytics.trackScreenViewed(SCREEN_NAMES.SETTINGS_ALL_TASKS);
   }, []);
 
-  const filteredTaskList = filterSelectedTask({ selectedDayTasks: allTasks });
+  const filteredTaskList = filterSelectedTask({ selectedDayTasks: allTasks, now });
   const tasksOfSelectedStatus = filteredTaskList.find(
     (item) => item.status === selectedStatus,
   )?.tasks;
 
   const renderTask = ({ item }: { item: TaskDetailDTO }) => (
     <View className="shadow shadow-gray-300">
-      <TaskCard task={item} deleteTask={deleteTask} isDeleting={isDeleting} onRowOpen={onRowOpen} />
+      <TaskCard
+        task={item}
+        now={now}
+        deleteTask={deleteTask}
+        isDeleting={isDeleting}
+        onRowOpen={onRowOpen}
+      />
     </View>
   );
 

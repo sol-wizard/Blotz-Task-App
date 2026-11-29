@@ -1,3 +1,4 @@
+import { useNow } from "@/shared/hooks/use-now";
 import { FlatList, Pressable } from "react-native";
 import { TaskStatusRow } from "../../../shared/components/task-status-row";
 import { TaskListPlaceholder } from "./tasklist-placeholder";
@@ -26,6 +27,7 @@ export const FilteredTaskList = ({
   selectedDay: Date;
   onOpenMode: () => void;
 }) => {
+  const now = useNow();
   const [selectedStatus, setSelectedStatus] = useState<TaskStatusType>("To Do");
 
   const { deleteTask, isDeleting } = useTaskMutations();
@@ -41,6 +43,7 @@ export const FilteredTaskList = ({
   const { onRowOpen, closeAllRows } = useSwipeableManager();
 
   const filteredSelectedDayTasks = filterSelectedTask({
+    now,
     selectedDayTasks: selectedDayTasks ?? [],
   });
   const safeFilteredTasks = Array.isArray(filteredSelectedDayTasks) ? filteredSelectedDayTasks : [];
@@ -59,6 +62,7 @@ export const FilteredTaskList = ({
       className="shadow shadow-gray-200"
     >
       <TaskCard
+        now={now}
         task={item}
         deleteTask={deleteTask}
         isDeleting={isDeleting}
