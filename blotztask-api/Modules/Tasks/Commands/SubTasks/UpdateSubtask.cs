@@ -18,12 +18,12 @@ public class UpdateSubtaskCommand
 
 public class UpdateSubtaskCommandHandler(BlotzTaskDbContext db, ILogger<UpdateSubtaskCommandHandler> logger)
 {
-    public async Task<string> Handle(UpdateSubtaskCommand command, int parentTaskId, int subtaskId, CancellationToken ct = default)
+    public async Task<string> Handle(UpdateSubtaskCommand command, int parentTaskId, int subtaskId, Guid userId, CancellationToken ct = default)
     {
         logger.LogInformation("Updating subtask {SubtaskId} for task {TaskId}", subtaskId, parentTaskId);
 
         var subtask = await db.Subtasks
-            .FirstOrDefaultAsync(s => s.Id == subtaskId && s.ParentTaskId == parentTaskId, ct);
+            .FirstOrDefaultAsync(s => s.Id == subtaskId && s.ParentTaskId == parentTaskId && s.ParentTask.UserId == userId, ct);
 
         if (subtask == null)
         {

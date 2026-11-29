@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using BlotzTask.Infrastructure.Data;
-using BlotzTask.Modules.Tasks.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace BlotzTask.Modules.Tasks.Queries.SubTasks;
@@ -9,6 +8,9 @@ public class GetSubtasksByTaskIdQuery
 {
     [Required]
     public required int TaskId { get; init; }
+
+    [Required]
+    public required Guid UserId { get; init; }
 }
 
 public class GetSubtasksByTaskIdQueryHandler(BlotzTaskDbContext db)
@@ -17,7 +19,7 @@ public class GetSubtasksByTaskIdQueryHandler(BlotzTaskDbContext db)
     {
         var taskExists = await db.TaskItems
             .AsNoTracking()
-            .AnyAsync(x => x.Id == query.TaskId, ct);
+            .AnyAsync(x => x.Id == query.TaskId && x.UserId == query.UserId, ct);
 
         if (!taskExists)
             return null;

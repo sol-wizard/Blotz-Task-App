@@ -44,8 +44,8 @@ public class DeadlineController(
     public async Task<string> DeleteDeadlineTask([FromRoute] DeleteDeadlineTaskCommand command, CancellationToken ct)
     {
         var userId = UserId;
-        
-        return await deleteDeadlineTaskCommandHandler.Handle(command, ct);
+
+        return await deleteDeadlineTaskCommandHandler.Handle(command, userId, ct);
     }
 
 }

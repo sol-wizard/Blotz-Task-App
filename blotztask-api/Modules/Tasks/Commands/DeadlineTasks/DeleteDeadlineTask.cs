@@ -14,13 +14,13 @@ public class DeleteDeadlineTaskCommand
 
 public class DeleteDeadlineTaskCommandHandler (BlotzTaskDbContext db, ILogger<DeleteDeadlineTaskCommandHandler> logger)
 {
-    public async Task<string> Handle(DeleteDeadlineTaskCommand command, CancellationToken ct)
+    public async Task<string> Handle(DeleteDeadlineTaskCommand command, Guid userId, CancellationToken ct)
     {
         logger.LogInformation("Deleting task {TaskId}'s Deadline Task", command.TaskId);
-        
+
         var deadline = await db.TaskDeadlines
             .Include(x => x.TaskItem)
-            .FirstOrDefaultAsync(x => x.TaskItemId == command.TaskId, ct);
+            .FirstOrDefaultAsync(x => x.TaskItemId == command.TaskId && x.TaskItem.UserId == userId, ct);
 
         if (deadline is null)
         {
