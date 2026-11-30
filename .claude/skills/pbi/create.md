@@ -83,13 +83,13 @@ Lead the section with: `PBI is not Done until every box below is checked on a st
 ## Before creating — also confirm
 - **Review level:** every PBI gets exactly one label `L1`–`L4` — rules in `review-levels.md` in this folder. **Suggest** a level with a one- or two-sentence reason from those rules (which question decided it), then ask the user to choose — one question, the four levels as options, your suggestion marked. **The user decides**; never apply a level they haven't picked. This replaces the old `tech-lead` label; don't add that one any more.
 - **Priority:** every new PBI gets one value `P1`–`P3` in the board's **Priority field** (not a label — the board can sort by a field but not by a label, so there are no `P1`–`P3` labels any more). A new PBI always starts in Backlog Ready. `P1` = do next (user-facing bug, security, store compliance, an open PR, a new member waiting to start) · `P2` = soon (planned work with an owner) · `P3` = someday (nice-to-have, future feature, open-ended research). **Suggest** one with a one-sentence reason, then ask the user — one question, the three options, your suggestion marked. **The user decides.**
-- **Other labels:** pick the right label(s) yourself from the repo's existing labels based on the work (e.g. bug, frontend, backend, auth).
+- **Other labels:** pick the right label(s) yourself from the repo's existing labels based on the work (e.g. bug, mobile, backend, auth). Don't use `frontend`; all app UI work is `mobile`.
 - **`backlog ready` is a project board Status, NOT a label.** Never pass `backlog ready` in the labels array. It is set on the project's Status field (see Steps 6).
 - **Estimate:** suggest one from `1, 2, 4, 8, 16` (where **4 = 1 day**, so 1≈2h, 2≈half day, 8≈2 days, 16≈4 days) and confirm with the user. Set it on the project's Estimate field.
 
 ## Title emoji
 Prefix the PBI title with one emoji that signals its area:
-- 🍎 — mobile / frontend only
+- 🍎 — mobile app task
 - 🤖 — AI-related task
 - 🎯 — backend task
 - 🔍 — POC / investigation
