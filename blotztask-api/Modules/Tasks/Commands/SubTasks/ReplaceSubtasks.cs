@@ -21,10 +21,10 @@ public class ReplaceSubtasksCommandHandler
         _db = db;
     }
 
-    public async Task<string> Handle(ReplaceSubtasksCommand command, CancellationToken ct = default)
+    public async Task<string> Handle(ReplaceSubtasksCommand command, Guid userId, CancellationToken ct = default)
     {
         var parentTask = await _db.TaskItems
-            .FirstOrDefaultAsync(t => t.Id == command.TaskId, ct);
+            .FirstOrDefaultAsync(t => t.Id == command.TaskId && t.UserId == userId, ct);
 
         if (parentTask == null)
             throw new NotFoundException($"Parent task {command.TaskId} not found.");
