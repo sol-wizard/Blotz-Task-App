@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "允许访问相册，以便给任务和笔记添加图片（如截图、收据）。",
+    "NSPhotoLibraryAddUsageDescription": "允许将图片保存到相册，用于导出或下载 BlotzTask 中的图片（如分享的任务卡片、月报）。",
+    "NSCameraUsageDescription": "允许使用相机拍照，并添加到任务或笔记中（如文件、白板、收据）。",
+    "NSSpeechRecognitionUsageDescription": "BlotzTask 使用语音识别把你说的话转成文字，用来创建任务和笔记。",
+    "NSMicrophoneUsageDescription": "BlotzTask 使用麦克风进行语音输入。音频只用于转文字，不会保存。",
+    "NSMotionUsageDescription": "BlotzTask 使用动作数据实现可选的摇一摇互动（如扭蛋效果），不会保存动作数据。",
+    "NSLocationWhenInUseUsageDescription": "BlotzTask 在你使用相关功能时获取位置，提供基于位置的服务。不会保存你的位置。"
+  }
+}
