@@ -1,4 +1,4 @@
-import { useNow } from "@/shared/hooks/use-now";
+import { useTaskStatusTimestamp } from "@/shared/hooks/useTaskStatusTimestamp";
 import { FlatList, Pressable } from "react-native";
 import { TaskStatusRow } from "../../../shared/components/task-status-row";
 import { TaskListPlaceholder } from "./tasklist-placeholder";
@@ -19,7 +19,6 @@ import { useSwipeableManager } from "@/feature/notes/hooks/useSwipeableManager";
 
 // Module scope: `today_tasks_shown` is once per process, not once per mount of this list.
 let hasTrackedTodayTasksShown = false;
-
 export const FilteredTaskList = ({
   selectedDay,
   onOpenMode,
@@ -27,12 +26,13 @@ export const FilteredTaskList = ({
   selectedDay: Date;
   onOpenMode: () => void;
 }) => {
-  const now = useNow();
   const [selectedStatus, setSelectedStatus] = useState<TaskStatusType>("To Do");
 
   const { deleteTask, isDeleting } = useTaskMutations();
 
   const { selectedDayTasks, isLoading, isSuccess } = useSelectedDayTasks({ selectedDay });
+
+  const now = useTaskStatusTimestamp(selectedDayTasks);
 
   useEffect(() => {
     if (hasTrackedTodayTasksShown || !isSuccess || !isToday(selectedDay)) return;

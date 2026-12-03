@@ -60,3 +60,26 @@ export function filterSelectedTask({
 export function isTaskOverdue(task: TaskDetailDTO, now: number): boolean {
   return !task.isDone && Boolean(task.endTime) && Date.parse(task.endTime) <= now;
 }
+
+export function getNextTaskStatusChange(
+  tasks: TaskDetailDTO[],
+  now: number,
+): number | null {
+  let nextChange: number | null = null;
+
+  for (const task of tasks) {
+    if (task.isDone || !task.endTime) continue;
+
+    const end = Date.parse(task.endTime);
+    if (!Number.isFinite(end) || end <= now) continue;
+
+    const start = task.startTime ? Date.parse(task.startTime) : NaN;
+    const nextForTask = start > now && start < end ? start : end;
+
+    if (nextChange === null || nextForTask < nextChange) {
+      nextChange = nextForTask;
+    }
+  }
+
+  return nextChange;
+}

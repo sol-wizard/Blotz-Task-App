@@ -1,4 +1,4 @@
-import { useNow } from "@/shared/hooks/use-now";
+import { useTaskStatusTimestamp } from "@/shared/hooks/useTaskStatusTimestamp";
 import React, { useEffect, useState } from "react";
 import { TaskDetailDTO } from "@/shared/models/task-detail-dto";
 import { ActivityIndicator, FlatList, View, Text, Pressable } from "react-native";
@@ -19,11 +19,11 @@ import { analytics } from "@/shared/services/analytics";
 import { SCREEN_NAMES } from "@/shared/constants/posthog-events";
 
 export default function SettingsAllTasksScreen() {
-  const now = useNow();
   const [selectedStatus, setSelectedStatus] = useState<TaskStatusType>("All");
 
   const { isDeleting, deleteTask } = useTaskMutations();
   const { allTasks, isAllTasksLoading } = useAllTasksQuery();
+  const now = useTaskStatusTimestamp(allTasks);
   const { onRowOpen, closeAllRows } = useSwipeableManager();
 
   useEffect(() => {
@@ -49,8 +49,8 @@ export default function SettingsAllTasksScreen() {
 
   return (
     <SafeAreaView className="flex-1">
-        <View className="flex-1">
-          <View className="flex-row items-center px-5 pt-2">
+      <View className="flex-1">
+        <View className="flex-row items-center px-5 pt-2">
           <ReturnButton />
           <View className="flex-1 flex-row items-center justify-between">
             <Text className="text-5xl text-gray-800 font-balooExtraBold items-end pt-8">
@@ -58,9 +58,9 @@ export default function SettingsAllTasksScreen() {
             </Text>
             <Pressable
               onPress={() => {
-                  closeAllRows();
-                  router.push({ pathname: "/(protected)/ddl" });
-                }}
+                closeAllRows();
+                router.push({ pathname: "/(protected)/ddl" });
+              }}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
               <MaterialCommunityIcons name="bell-outline" size={24} color="black" />
@@ -97,7 +97,7 @@ export default function SettingsAllTasksScreen() {
         ) : (
           <TaskListPlaceholder selectedStatus={selectedStatus} />
         )}
-        </View>
+      </View>
     </SafeAreaView>
   );
 }
