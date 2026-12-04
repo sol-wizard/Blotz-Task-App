@@ -1,3 +1,4 @@
+using BlotzTask.Modules.AiCoach.Ai.Runtime;
 using BlotzTask.Modules.AiCoach.Domain.Policy;
 using BlotzTask.Modules.AiCoach.Domain.Conversations;
 using BlotzTask.Modules.AiCoach.Domain.Proposals;
@@ -36,7 +37,7 @@ public static class ConversationSnapshotProjector
             conversation.RunningTurnId.HasValue ? "running" : conversation.GenerationError is null ? "idle" : "failed",
             conversation.GenerationError,
             conversation.Messages.TakeLast(30).Select(message => new ChatMessageDto(message.Id,
-                message.Role == ConversationMessageRole.User ? "user" : "assistant", message.Content,
+                message.Role == ConversationMessageRole.User ? "user" : "assistant", DisplayText(message.Role, message.Content),
                 message.TaskContextRead, message.CreatedAt, message.Id == conversation.Messages.FirstOrDefault()?.Id,
                 (message.DraftSnapshot ?? []).Select(draft => ToDto(draft, true)).ToArray())).ToArray(),
             conversation.Drafts.Select(draft => ToDto(draft, busy)).ToArray(),
@@ -48,6 +49,13 @@ public static class ConversationSnapshotProjector
                 .Select(draft => ToDto(draft, busy)).SingleOrDefault(),
             conversation.RunningTurnId.HasValue ? [] : conversation.FollowUps);
     }
+
+    /// <summary>
+    /// The text the chat shows for a saved message. Replies saved before 2026-11-18 can still hold the raw
+    /// follow-up block; it is never shown. The user's own words are shown as typed.
+    /// </summary>
+    public static string DisplayText(ConversationMessageRole role, string content) =>
+        role == ConversationMessageRole.User ? content : FollowUps.Extract(content).Reply;
 
     public static ArtifactEnvelopeDto ToDto(ProposalSet draft, bool busy)
     {

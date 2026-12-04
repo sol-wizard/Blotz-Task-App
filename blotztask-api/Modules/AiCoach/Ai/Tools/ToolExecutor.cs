@@ -264,7 +264,11 @@ public sealed class ToolExecutor(DraftTools workspace, AiCoachModuleOptions limi
         if (conflicts.Count == 0 || anyDuplicate) return null;
         if (conflicts.Any(conflict => !items.TryGetValue(conflict.ItemId, out var item)
             || (!keepSuggestedTimes && item.SuggestedFields?.Any(field => field is "date" or "startTime" or "endTime") == true))) return null;
+        // The model may end its reply with its own follow-up block. Take it off first: anything after the block's
+        // start is never shown, so the note would be cut off. Its follow-ups join the clash ones in one block.
+        // The language still comes from the whole reply, so a reply that was only a block stays in the user's language.
         var chinese = successReply.Any(character => character is >= '\u4e00' and <= '\u9fff');
+        (successReply, var modelFollowUps) = FollowUps.Extract(successReply);
         // Two drafts at the same time are reported once for each of them; name the pair once.
         var named = new HashSet<(Guid, string)>();
         var overlaps = conflicts.Where(conflict => !(conflict.TaskIdentity.StartsWith("draft:", StringComparison.Ordinal)
@@ -301,9 +305,12 @@ public sealed class ToolExecutor(DraftTools workspace, AiCoachModuleOptions limi
             : chinese
                 ? $"\n\n提醒一下：{string.Join("；", overlaps)}，确认保存前 App 也会提示。需要的话可以挪开其中一个。"
                 : $"\n\nHeads up: {string.Join("; ", overlaps)}. The app will flag this before you save; I can move one if you like.";
-        return successReply + note + (chinese
-            ? $"\n<followups>\n帮我把「{shortTitle}」挪个时间\n就这样，不用改\n</followups>"
-            : $"\n<followups>\nMove {shortTitle} to another time\nKeep it as is\n</followups>");
+        var move = chinese ? $"帮我把「{shortTitle}」挪个时间" : $"Move {shortTitle} to another time";
+        var keep = chinese ? "就这样，不用改" : "Keep it as is";
+        // FollowUps.Extract keeps at most three. "Keep it as is" goes last: it is the first to drop when the model
+        // brought its own, since tapping it does no more than tapping nothing.
+        string[] followUps = [move, .. modelFollowUps, keep];
+        return (successReply + note).TrimStart() + $"\n<followups>\n{string.Join("\n", followUps)}\n</followups>";
     }
 
     private static string? ReadSuccessReply(string toolName, string argumentsJson, bool allowMultiple = false)
