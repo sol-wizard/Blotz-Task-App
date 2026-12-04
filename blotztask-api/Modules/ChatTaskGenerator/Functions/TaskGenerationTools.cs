@@ -31,7 +31,8 @@ public class TaskGenerationTools()
         [Description("Array of descriptions (empty string if none)")] string[] descriptions,
         [Description("Array of start times in yyyy-MM-ddTHH:mm:ss")] DateTime[] startTimes,
         [Description("Array of end times in yyyy-MM-ddTHH:mm:ss, equals startTime if no duration")] DateTime[] endTimes,
-        [Description("Array of labels: Work, Life, Learning, or Health")] LabelNameEnum[] labels)
+        [Description("Array of labels: Work, Life, Learning, or Health")] LabelNameEnum[] labels,
+        [Description("Optional array of deadline flags matching titles: true when that task is a deadline (startTime and endTime both equal the deadline time, or 23:59:00 if day-only), false for normal tasks.")] bool[]? isDeadlines = null)
     {
         ToolCallCount++;
         var count = titles.Length;
@@ -45,7 +46,8 @@ public class TaskGenerationTools()
                 Description = i < descriptions.Length ? descriptions[i] : "",
                 StartTime = startTimes[i],
                 EndTime = endTimes[i],
-                LabelName = labels[i]
+                LabelName = labels[i],
+                IsDeadline = isDeadlines != null && i < isDeadlines.Length && isDeadlines[i]
             };
             await AddTask(task);
             added.Add(task);
@@ -59,7 +61,8 @@ public class TaskGenerationTools()
         [Description("Description or empty")] string description,
         [Description("yyyy-MM-ddTHH:mm:ss")] DateTime startTime,
         [Description("yyyy-MM-ddTHH:mm:ss, equals startTime if no duration")] DateTime endTime,
-        [Description("Work, Life, Learning, or Health")] LabelNameEnum label)
+        [Description("Work, Life, Learning, or Health")] LabelNameEnum label,
+        [Description("True when the user states a deadline ('by / before / no later than X', 'X前 / X之前', or 截止任务). When true, startTime and endTime must both equal the deadline time (use 23:59:00 if only a day is given). False for normal scheduled tasks.")] bool isDeadline = false)
     {
         ToolCallCount++;
         var task = new ExtractedTask
@@ -69,7 +72,8 @@ public class TaskGenerationTools()
             Description = description,
             StartTime = startTime,
             EndTime = endTime,
-            LabelName = label
+            LabelName = label,
+            IsDeadline = isDeadline
         };
         await AddTask(task);
         return $"Task added: {DescribeTask(task)}.";
@@ -385,7 +389,8 @@ public class TaskGenerationTools()
         [Description("Description or empty")] string description,
         [Description("yyyy-MM-ddTHH:mm:ss")] DateTime startTime,
         [Description("yyyy-MM-ddTHH:mm:ss")] DateTime endTime,
-        [Description("Work, Life, Learning, or Health")] LabelNameEnum label)
+        [Description("Work, Life, Learning, or Health")] LabelNameEnum label,
+        [Description("True if this task is a deadline, false for a normal scheduled task, or null to leave unchanged.")] bool? isDeadline = null)
     {
         ToolCallCount++;
         var task = FindTask(taskId);
@@ -395,6 +400,7 @@ public class TaskGenerationTools()
         task.StartTime = startTime;
         task.EndTime = endTime;
         task.LabelName = label;
+        if (isDeadline.HasValue) task.IsDeadline = isDeadline.Value;
         return "Task updated.";
     }
 
