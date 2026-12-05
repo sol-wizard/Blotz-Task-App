@@ -91,7 +91,8 @@ public sealed class ChatApplication(BlotzTaskDbContext db, IConversationStore st
             .Select(x => new MessageFeedbackDto(x.AssistantMessageId, x.Rating, x.Reason, x.Detail))
             .ToDictionaryAsync(x => x.AssistantMessageId, ct);
         var items = rows.Take(limit).Select(row => new ChatTimelineItem(row.Message.Id, row.Message.ConversationId,
-            row.Message.Role == ConversationMessageRole.User ? "user" : "assistant", row.Message.Content,
+            row.Message.Role == ConversationMessageRole.User ? "user" : "assistant",
+            ConversationSnapshotProjector.DisplayText(row.Message.Role, row.Message.Content),
             row.Message.CreatedAt, row.TopicStart,
             (ConversationSerializer.DeserializeDrafts(row.Message.DraftSnapshot) ?? [])
                 .Select(draft => ConversationSnapshotProjector.ToDto(draft, true)).ToArray(),
