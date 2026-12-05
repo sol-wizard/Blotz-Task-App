@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import Toast from "react-native-toast-message";
+import { showErrorToast } from "@/shared/util/show-error-toast";
 import {
   useVoiceRecorder as useSharedVoiceRecorder,
   VoiceRecordingFailure,
@@ -14,7 +14,7 @@ export function useVoiceRecorder(
 ) {
   const { t } = useTranslation("aiTaskGenerate");
   return useSharedVoiceRecorder(submitAudioForTranscription, {
-    onError: (error) => Toast.show({ type: "error", text1: t(`errors.${error}`) }),
+    onError: (error) => showErrorToast(t(`errors.${error}`)),
     onFailure,
   });
 }
