@@ -46,6 +46,7 @@ export function AiResultList({
               label={task.label}
               startTime={task.startTime}
               endTime={task.endTime}
+              isDeadline={task.isDeadline}
             />
           </AiResultRow>
         ))}

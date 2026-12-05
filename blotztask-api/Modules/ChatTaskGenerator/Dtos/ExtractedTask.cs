@@ -32,6 +32,11 @@ public class ExtractedTask
     [JsonPropertyName("task_label")]
     [Description("The label for the task.")]
     public LabelNameEnum LabelName { get; set; }
+
+    [JsonPropertyName("is_deadline")]
+    [Description(
+        "True when the user states a deadline ('by / before / no later than X', 'X前 / X之前', or 截止任务). False for normal scheduled tasks.")]
+    public bool IsDeadline { get; set; }
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]

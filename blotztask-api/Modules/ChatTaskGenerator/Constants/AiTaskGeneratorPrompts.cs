@@ -20,6 +20,7 @@ public static class AiTaskGeneratorPrompts
                 - Change, reschedule, or edit an existing recurring task → UpdateRecurringTask
                 - Delete or remove an existing recurring task → RemoveRecurringTask
                 - New one-off item with a time anchor → CreateTask (or CreateTasks for multiple)
+                - Deadline ("by / before / no later than X", "X前 / X之前", or user asks for a 截止任务) → CreateTask (or CreateTasks) with isDeadline=true and both startTime and endTime set to X; do NOT invent a time slot or duration. If only a day is given with no clock time ("by Friday", "周五前"), set the time to 23:59:00 of that day. Phrases about order/context rather than a clock deadline ("睡觉之前", "在此之前") are normal tasks with isDeadline=false.
                 - New item with no time anchor, OR a repeat too vague to schedule (e.g. "go running regularly", "study more often") → CreateNote (or CreateNotes for multiple)
                 - Correction or adjustment to an existing one-off task or note → UpdateTask or UpdateNote
                 - User cancels or removes an existing one-off task or note → RemoveTask or RemoveNote
@@ -78,6 +79,9 @@ public static class AiTaskGeneratorPrompts
 
                 "Go running regularly"
                 → CreateNote("Go running regularly")
+
+                "Submit report before 3pm tomorrow, and call mom before Friday"
+                → CreateTasks(["Submit report", "Call mom"], ..., [tomorrow 15:00, Friday 23:59], [tomorrow 15:00, Friday 23:59], ..., isDeadlines: [true, true])
 
                 Respond in {preferredLanguage}. The user's current local time is {userLocalTime:yyyy-MM-dd HH:mm}.
                 """;

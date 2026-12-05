@@ -83,6 +83,7 @@ public class QualityCheckTaskExpectation
     /// </summary>
     public int? StartTimeHourMin { get; set; }
     public int? StartTimeHourMax { get; set; }
+    public bool? IsDeadline { get; set; }
 }
 
 public class QualityCheckItem
@@ -100,6 +101,7 @@ public class QualityCheckExtractedTask
     public DateTime StartTime { get; set; }
     public DateTime EndTime { get; set; }
     public required string LabelName { get; set; }
+    public bool IsDeadline { get; set; }
 }
 
 // Captured recurring-task output plus the outcome of attempting to create it via the real
