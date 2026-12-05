@@ -9,7 +9,6 @@ public static class DependencyInjection
     {
         services.AddScoped<AddLabelCommandHandler>();
         services.AddScoped<GetAllLabelsQueryHandler>();
-        services.AddScoped<GetLabelTaskCountQueryHandler>();
         services.AddScoped<AddCustomLabelCommandHandler>();
         services.AddScoped<DeleteCustomLabelCommandHandler>();
 
