@@ -15,20 +15,20 @@ read and follow it. Claude Code loads them automatically by matching the `descri
 file's frontmatter; **no other tool reads that frontmatter**, so if you are not Claude Code, use the
 table below to pick the right one and open it yourself.
 
-| Skill | Use it when |
-|---|---|
-| `backend-changes` | Adding, modifying or fixing API logic — endpoints, handlers, domain entities, events, anything in `blotztask-api/` |
-| `database-migrations` | Adding, renaming or changing a field, entity or relationship — anything producing an EF Core migration |
-| `writing-tests` | Before writing, adding or modifying any test in `blotztask-test/` |
-| `working-with-ai-agent` | Implementing, modifying or fixing any AI feature |
-| `real-device-test` | Verifying something on a physical phone, or driving the installed app on a USB-connected device |
-| `pr` | The author's side of a pull request: opening one, fixing its description or release note, or fixing review comments and sending it back for re-review |
-| `pr-review` | Reviewing a pull request |
-| `to-learn` | Right after a PR is opened (run by `pr` automatically): a local checklist of what the dev should study from this branch, with docs |
-| `pbi` | Creating a PBI, explaining one before coding, implementing it (tests checked first, small pieces, proof at the end), or updating it — moving its card, ticking finished boxes, adding a short note |
-| `private-context` | Starting feature work, or needing the rationale and history behind a feature (checks the private companion repo) |
-| `generate-whatsnew` | Building the monthly "What's New" page for an upcoming release |
-| `update-play-listing` | Refreshing the Google Play store listing after a production release is live: drafts both languages, checks Play's rules, opens a PR that publishes on merge |
+| Skill                   | Use it when                                                                                                                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backend-changes`       | Adding, modifying or fixing API logic — endpoints, handlers, domain entities, events, anything in `blotztask-api/`                                                                                 |
+| `database-migrations`   | Adding, renaming or changing a field, entity or relationship — anything producing an EF Core migration                                                                                             |
+| `writing-tests`         | Before writing, adding or modifying any test in `blotztask-test/`                                                                                                                                  |
+| `working-with-ai-agent` | Implementing, modifying or fixing any AI feature                                                                                                                                                   |
+| `real-device-test`      | Verifying something on a physical phone, or driving the installed app on a USB-connected device                                                                                                    |
+| `pr`                    | The author's side of a pull request: opening one, fixing its description or release note, or fixing review comments and sending it back for re-review                                              |
+| `pr-review`             | Reviewing a pull request                                                                                                                                                                           |
+| `to-learn`              | Right after a PR is opened (run by `pr` automatically): a local checklist of what the dev should study from this branch, with docs                                                                 |
+| `pbi`                   | Creating a PBI, explaining one before coding, implementing it (tests checked first, small pieces, proof at the end), or updating it — moving its card, ticking finished boxes, adding a short note |
+| `private-context`       | Starting feature work, or needing the rationale and history behind a feature (checks the private companion repo)                                                                                   |
+| `generate-whatsnew`     | Building the monthly "What's New" page for an upcoming release                                                                                                                                     |
+| `update-play-listing`   | Refreshing the Google Play store listing after a production release is live: drafts both languages, checks Play's rules, opens a PR that publishes on merge                                        |
 
 The `expo-*` skills (`expo-router`, `expo-native-ui`, `expo-animation`, `expo-data-fetching`,
 `expo-upgrade`) are vendored Expo framework reference, not Blotz-specific — consult them when
@@ -58,12 +58,6 @@ working on navigation, UI, animation, data fetching or an SDK upgrade in `blotzt
 - `dotnet ef migrations add` and `dotnet ef database update` are the user's to run (blocked for Claude Code in `.claude/settings.json`).
 - If entity, DbContext, or relationship changes require a migration, stop after the code change and give the user the exact command to run.
 - The user should generate and apply EF Core migrations themselves from `blotztask-api/`.
-
-## TypeScript
-
-- Never use `any` as a type. Always use the most specific type possible (`unknown`, a concrete type, or a generic).
-- If `any` seems necessary, stop and suggest the proper type to the user first — let them decide before proceeding.
-- Acceptable alternatives: `unknown` for truly unknown values, `FieldValues` for generic RHF controls, proper DTO types for API responses.
 
 ## Testing
 
