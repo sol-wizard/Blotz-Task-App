@@ -1,3 +1,4 @@
+import { useTaskStatusTimestamp } from "@/shared/hooks/useTaskStatusTimestamp";
 import React, { useEffect, useState } from "react";
 import { TaskDetailDTO } from "@/shared/models/task-detail-dto";
 import { ActivityIndicator, FlatList, View, Text, Pressable } from "react-native";
@@ -22,27 +23,34 @@ export default function SettingsAllTasksScreen() {
 
   const { isDeleting, deleteTask } = useTaskMutations();
   const { allTasks, isAllTasksLoading } = useAllTasksQuery();
+  const now = useTaskStatusTimestamp(allTasks);
   const { onRowOpen, closeAllRows } = useSwipeableManager();
 
   useEffect(() => {
     analytics.trackScreenViewed(SCREEN_NAMES.SETTINGS_ALL_TASKS);
   }, []);
 
-  const filteredTaskList = filterSelectedTask({ selectedDayTasks: allTasks });
+  const filteredTaskList = filterSelectedTask({ selectedDayTasks: allTasks, now });
   const tasksOfSelectedStatus = filteredTaskList.find(
     (item) => item.status === selectedStatus,
   )?.tasks;
 
   const renderTask = ({ item }: { item: TaskDetailDTO }) => (
     <View className="shadow shadow-gray-300">
-      <TaskCard task={item} deleteTask={deleteTask} isDeleting={isDeleting} onRowOpen={onRowOpen} />
+      <TaskCard
+        task={item}
+        now={now}
+        deleteTask={deleteTask}
+        isDeleting={isDeleting}
+        onRowOpen={onRowOpen}
+      />
     </View>
   );
 
   return (
     <SafeAreaView className="flex-1">
-        <View className="flex-1">
-          <View className="flex-row items-center px-5 pt-2">
+      <View className="flex-1">
+        <View className="flex-row items-center px-5 pt-2">
           <ReturnButton />
           <View className="flex-1 flex-row items-center justify-between">
             <Text className="text-5xl text-gray-800 font-balooExtraBold items-end pt-8">
@@ -50,9 +58,9 @@ export default function SettingsAllTasksScreen() {
             </Text>
             <Pressable
               onPress={() => {
-                  closeAllRows();
-                  router.push({ pathname: "/(protected)/ddl" });
-                }}
+                closeAllRows();
+                router.push({ pathname: "/(protected)/ddl" });
+              }}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
               <MaterialCommunityIcons name="bell-outline" size={24} color="black" />
@@ -89,7 +97,7 @@ export default function SettingsAllTasksScreen() {
         ) : (
           <TaskListPlaceholder selectedStatus={selectedStatus} />
         )}
-        </View>
+      </View>
     </SafeAreaView>
   );
 }
