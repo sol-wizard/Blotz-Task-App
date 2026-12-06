@@ -17,7 +17,7 @@ public class SubTaskController(
     [HttpGet("tasks/{id}")]
     public async Task<IActionResult> GetSubtasksById(int id, CancellationToken ct)
     {
-        var query = new GetSubtasksByTaskIdQuery { TaskId = id };
+        var query = new GetSubtasksByTaskIdQuery { TaskId = id, UserId = UserId };
         var subtasks = await getSubtaskByTaskIdQueryHandler.Handle(query, ct);
         if (subtasks == null)
             return NotFound("Task not found");
@@ -31,7 +31,7 @@ public class SubTaskController(
         [FromBody] UpdateSubtaskCommand command,
         CancellationToken ct)
     {
-        var message = await updateSubtaskCommandHandler.Handle(command, taskId, subtaskId, ct);
+        var message = await updateSubtaskCommandHandler.Handle(command, taskId, subtaskId, UserId, ct);
         return Ok(new { message });
     }
 
@@ -50,10 +50,11 @@ public class SubTaskController(
         [FromBody] AddSubtaskCommand command,
         CancellationToken ct)
     {
-        var subtaskId = await addSubtaskCommandHandler.Handle(command, ct);
+        var subtaskId = await addSubtaskCommandHandler.Handle(command, UserId, ct);
         return Ok(subtaskId);
     }
 
+    // Only apps older than 1.3.0 call this. Remove after force update to 1.3.0.
     [HttpPost("tasks/{taskId}/replaceSubtasks")]
     public async Task<IActionResult> ReplaceSubtasks(
         int taskId,
@@ -64,7 +65,7 @@ public class SubTaskController(
         {
             return BadRequest("TaskId in route does not match request body.");
         }
-        var message = await replaceSubtasksCommandHandler.Handle(command, ct);
+        var message = await replaceSubtasksCommandHandler.Handle(command, UserId, ct);
         return Ok(message);
     }
 
