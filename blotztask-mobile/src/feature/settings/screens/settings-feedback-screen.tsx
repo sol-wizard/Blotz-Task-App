@@ -22,6 +22,7 @@ import Toast from "react-native-toast-message";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
 import { useTranslation } from "react-i18next";
 import { useDebouncedCallback } from "use-debounce";
+
 import { FormTextInput } from "@/shared/components/form-text-input";
 import { HoldToTalkPill } from "@/feature/ai-task-generate/component/hold-to-talk-pill";
 import { MicPermissionHint } from "@/feature/ai-task-generate/component/mic-permission-hint";
@@ -74,6 +75,31 @@ export default function SettingsFeedbackScreen() {
   const { isVisible: isKeyboardVisible } = useKeyboardState();
   const { transcribeFeedback, isTranscribing } = useTranscribeFeedbackMutation();
 
+  const { isRecording, startListening, stopAndUpload, cancelListening } =
+    useVoiceRecorder(addSpokenText);
+  const { isMicUsable, isMicRefused, needsSettings, requestMic, openSettings } = useMicPermission();
+  // A blocked mic shows no system prompt, so the hint states the reason for a moment instead.
+  const [isMicDisabledReasonVisible, setIsMicDisabledReasonVisible] = useState(false);
+  const hideMicDisabledReasonLater = useDebouncedCallback(
+    () => setIsMicDisabledReasonVisible(false),
+    HINT_AUTO_HIDE_MS,
+  );
+
+  // Refs, not state: they are read in the release handler of the same press.
+  const hasStartedRecording = useRef(false);
+  const heldLongEnough = useRef(false);
+
+  // A ref, not state, so a fast double tap can't send twice before the re-render.
+  const isSendingRef = useRef(false);
+
+  const isVoiceBusy = isRecording || isTranscribing;
+  const canSubmit = text.trim().length > 0 && !isSubmitting && !isProcessingImage && !isVoiceBusy;
+  const canEditImage = !isSubmitting && !isProcessingImage;
+
+  useEffect(() => {
+    analytics.trackScreenViewed(SCREEN_NAMES.SETTINGS_FEEDBACK);
+  }, []);
+
   const releaseRequestedSelection = () => {
     setRequestedSelection(undefined);
   };
@@ -88,7 +114,7 @@ export default function SettingsFeedbackScreen() {
   };
 
   // Read the latest text and cursor after transcription; errors use the global handler.
-  const addSpokenText = async (uri: string) => {
+  async function addSpokenText(uri: string) {
     const transcript = await transcribeFeedback(uri);
     const current = getValues("text");
     const previousSelection = lastSelectionRef.current ?? {
@@ -108,32 +134,7 @@ export default function SettingsFeedbackScreen() {
     lastSelectionRef.current = result.selection;
     if (result.text !== current) setValue("text", result.text, { shouldDirty: true });
     setRequestedSelection(result.selection);
-  };
-
-  const { isRecording, startListening, stopAndUpload, cancelListening } =
-    useVoiceRecorder(addSpokenText);
-  const { isMicUsable, isMicRefused, needsSettings, requestMic, openSettings } = useMicPermission();
-  // A blocked mic shows no system prompt, so the hint states the reason for a moment instead.
-  const [isMicDisabledReasonVisible, setIsMicDisabledReasonVisible] = useState(false);
-  const hideMicDisabledReasonLater = useDebouncedCallback(
-    () => setIsMicDisabledReasonVisible(false),
-    HINT_AUTO_HIDE_MS,
-  );
-
-  // Refs, not state: they are read in the release handler of the same press.
-  const hasStartedRecording = useRef(false);
-  const heldLongEnough = useRef(false);
-
-  useEffect(() => {
-    analytics.trackScreenViewed(SCREEN_NAMES.SETTINGS_FEEDBACK);
-  }, []);
-
-  // A ref, not state, so a fast double tap can't send twice before the re-render.
-  const isSendingRef = useRef(false);
-
-  const isVoiceBusy = isRecording || isTranscribing;
-  const canSubmit = text.trim().length > 0 && !isSubmitting && !isProcessingImage && !isVoiceBusy;
-  const canEditImage = !isSubmitting && !isProcessingImage;
+  }
 
   const handlePickImage = async () => {
     setIsProcessingImage(true);
