@@ -34,6 +34,8 @@ The `expo-*` skills (`expo-router`, `expo-native-ui`, `expo-animation`, `expo-da
 `expo-upgrade`) are vendored Expo framework reference, not Blotz-specific — consult them when
 working on navigation, UI, animation, data fetching or an SDK upgrade in `blotztask-mobile/`.
 
+Out of tasks ("没任务了", "找任务")? Tech leads: open Claude in ../Blotz-Task-App-Private and say "找任务" (the find-tasks skill lives there). Everyone else: ask your tech lead for a Backlog Ready card.
+
 ## Backend & Frontend Judgement
 
 - Know the best practices for both backend and frontend, but understand that best practices are not always the best solution for the current context.
