@@ -1,5 +1,6 @@
 using BlotzTask.Extension.Options;
 using BlotzTask.Modules.Feedback.Commands;
+using BlotzTask.Modules.Feedback.Queries;
 using BlotzTask.Shared.Lark;
 
 namespace BlotzTask.Modules.Feedback;
@@ -26,6 +27,9 @@ public static class DependencyInjection
         services.AddHttpClient<ILarkBitableClient, LarkBitableClient>();
         services.AddScoped<SubmitFeedbackCommandHandler>();
         services.AddScoped<TranscribeFeedbackCommandHandler>();
+        services.AddScoped<AddFeedbackNoticesCommandHandler>();
+        services.AddScoped<MarkFeedbackNoticeSeenCommandHandler>();
+        services.AddScoped<GetUnseenFeedbackNoticesQueryHandler>();
 
         return services;
     }

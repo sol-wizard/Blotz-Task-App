@@ -14,6 +14,7 @@ using BlotzTask.Modules.Pomodoro.Domain;
 using BlotzTask.Modules.AiCoach.Domain.Conversations;
 using BlotzTask.Modules.AiCoach.Infrastructure;
 using BlotzTask.Modules.Referrals.Domain;
+using BlotzTask.Modules.Feedback.Domain;
 using Microsoft.EntityFrameworkCore;
 
 
@@ -60,6 +61,7 @@ public class BlotzTaskDbContext : DbContext
     public DbSet<ReferralCode> ReferralCodes { get; set; }
     public DbSet<Referral> Referrals { get; set; }
     public DbSet<TaskBreakdownJob> TaskBreakdownJobs { get; set; }
+    public DbSet<FeedbackNotice> FeedbackNotices => Set<FeedbackNotice>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

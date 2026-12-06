@@ -456,7 +456,7 @@ namespace BlotzTask.Migrations
 
                     b.HasIndex("UserId", "CreatedAt");
 
-                    b.ToTable("AiUsageRecords", (string)null);
+                    b.ToTable("AiUsageRecords");
                 });
 
             modelBuilder.Entity("BlotzTask.Modules.AiUsage.Entities.SubscriptionPlan", b =>
@@ -477,7 +477,7 @@ namespace BlotzTask.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("SubscriptionPlans", (string)null);
+                    b.ToTable("SubscriptionPlans");
 
                     b.HasData(
                         new
@@ -516,7 +516,7 @@ namespace BlotzTask.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("UserSubscriptions", (string)null);
+                    b.ToTable("UserSubscriptions");
 
                     b.HasData(
                         new
@@ -699,6 +699,46 @@ namespace BlotzTask.Migrations
                         .IsUnique();
 
                     b.ToTable("TaskBreakdownJobs", (string)null);
+                });
+
+            modelBuilder.Entity("BlotzTask.Modules.Feedback.Domain.FeedbackNotice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FeedbackRecordId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("FeedbackText")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("FixedInVersion")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime?>("SeenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "FeedbackRecordId", "FixedInVersion")
+                        .IsUnique();
+
+                    b.ToTable("FeedbackNotices", (string)null);
                 });
 
             modelBuilder.Entity("BlotzTask.Modules.Labels.Domain.Label", b =>
@@ -1001,7 +1041,7 @@ namespace BlotzTask.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("DeletedTaskItems", null, t =>
+                    b.ToTable("DeletedTaskItems", t =>
                         {
                             t.HasCheckConstraint("CK_DeletedTaskItem_SingleTime_Equals", "([TimeType] IS NULL) OR ([TimeType] <> 0) OR ([StartTime] = [EndTime])");
 
@@ -1326,7 +1366,7 @@ namespace BlotzTask.Migrations
 
                     b.HasIndex("UserId", "StartTime", "EndTime");
 
-                    b.ToTable("TaskItems", null, t =>
+                    b.ToTable("TaskItems", t =>
                         {
                             t.HasCheckConstraint("CK_TaskItem_SingleTime_Equals", "([TimeType] IS NULL) OR ([TimeType] <> 0) OR ([StartTime] = [EndTime])");
 
@@ -1452,7 +1492,7 @@ namespace BlotzTask.Migrations
                     b.HasIndex("Auth0UserId")
                         .IsUnique();
 
-                    b.ToTable("AppUsers", (string)null);
+                    b.ToTable("AppUsers");
 
                     b.HasData(
                         new
@@ -1709,6 +1749,15 @@ namespace BlotzTask.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("BlotzTask.Modules.Feedback.Domain.FeedbackNotice", b =>
+                {
+                    b.HasOne("BlotzTask.Modules.Users.Domain.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BlotzTask.Modules.Labels.Domain.Label", b =>
                 {
                     b.HasOne("BlotzTask.Modules.Users.Domain.AppUser", "User")
@@ -1860,7 +1909,7 @@ namespace BlotzTask.Migrations
 
                             b1.HasKey("RecurringTaskId");
 
-                            b1.ToTable("RecurringTasks", (string)null);
+                            b1.ToTable("RecurringTasks");
 
                             b1.WithOwner()
                                 .HasForeignKey("RecurringTaskId");
