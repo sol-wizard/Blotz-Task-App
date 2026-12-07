@@ -40,6 +40,29 @@ public sealed class ChatHistoryTests(DatabaseFixture fixture) : IClassFixture<Da
     }
 
     [Fact]
+    public async Task Handle_ReplySavedWithFollowUpBlock_ShowsItWithoutTheBlock()
+    {
+        // Arrange: a reply saved before 18 Nov 2026 still holds the raw block; the user's own words mention it too.
+        await using var session = await Session.CreateAsync(fixture);
+        session.Open.Messages.Add(new(Guid.NewGuid(), ConversationMessageRole.User, "为什么会出现 <followups>？",
+            CreatedAt: session.Clock.Now));
+        session.Open.Messages.Add(new(Guid.NewGuid(), ConversationMessageRole.Assistant,
+            "已放进下方待确认清单，时间是建议，还没保存。\n<followups>\n帮我挑几家值得逛的店\n下雨的话换条路线\n</followups>",
+            CreatedAt: session.Clock.Now.AddSeconds(1)));
+        await session.Store.SaveAsync(session.Open, default);
+        // Act
+        var snapshot = await session.Chat.OpenAsync(session.UserId, "Australia/Perth", default);
+        var timeline = await session.Chat.MessagesAsync(session.UserId, null, 30, default);
+        // Assert
+        snapshot.Messages.Select(message => message.Text).Should().Equal(
+            ["为什么会出现 <followups>？", "已放进下方待确认清单，时间是建议，还没保存。"],
+            because: "reopening the chat must not show the raw block, while the user's own words stay as typed");
+        timeline.Items.Select(item => item.Content).Should().Equal(
+            ["已放进下方待确认清单，时间是建议，还没保存。", "为什么会出现 <followups>？"],
+            because: "scrolling back through older messages must not show the raw block either");
+    }
+
+    [Fact]
     public async Task Handle_ConfirmPastDraft_RequiresEditingBeforeTaskPersistence()
     {
         // Arrange

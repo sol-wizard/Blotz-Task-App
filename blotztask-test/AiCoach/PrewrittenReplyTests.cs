@@ -100,6 +100,75 @@ public sealed class PrewrittenReplyTests
         gateway.Calls.Should().Be(2, because: "an overlap at a suggested time is moved by the model, not just named");
     }
 
+    [Theory]
+    [InlineData("\\n<followups>\\n改到周日上午\\n</followups>", 1)]
+    [InlineData("\\n<followups", 0)]
+    public async Task Handle_PrewrittenReplyEndsWithFollowUpBlock_ShowsAndSavesOnlyTheCleanReply(string block, int expectedFollowUps)
+    {
+        // Arrange: the model ends its prewritten reply with a follow-up block (complete, or cut off before '>').
+        const string clean = "帮你暂排在周六 8:00–10:00，待你确认。";
+        var gateway = new ScriptedGateway(
+            new ModelToolCallRequest("add", "add_items", AddCleaning.Replace(clean, clean + block)));
+        var streamed = new System.Text.StringBuilder();
+        var request = Request() with
+        {
+            Stream = (kind, payload) =>
+            {
+                if (kind == "reply.delta") streamed.Append(payload.GetType().GetProperty("text")!.GetValue(payload));
+                return Task.CompletedTask;
+            },
+        };
+
+        // Act
+        var result = await Runtime(gateway).ExecuteAsync(request, default);
+
+        // Assert
+        gateway.Calls.Should().Be(1, because: "the turn ends on the prewritten reply");
+        result.Text.Should().Be(clean, because: "the follow-up block is never part of the reply");
+        streamed.ToString().Should().Be(clean, because: "the phone must never receive the raw follow-up block");
+        result.TurnHistory.OfType<GatewayAssistantMessage>().Last().Content.Should().Be(clean,
+            because: "saved history holds the clean reply only, so the model can't copy the block later");
+        result.FollowUps.Should().HaveCount(expectedFollowUps,
+            because: "a complete block becomes tap-to-send buttons; a cut-off one gives none rather than leaking");
+    }
+
+    [Fact]
+    public async Task Handle_PrewrittenReplyWithFollowUpsOverlapsSavedTask_KeepsOverlapNoteAndBothButtons()
+    {
+        // Arrange: the model ends its reply with two follow-ups of its own, and the time clashes with a saved task.
+        const string clean = "帮你暂排在周六 8:00–10:00，待你确认。";
+        var gateway = new ScriptedGateway(new ModelToolCallRequest("add", "add_items",
+            AddCleaning.Replace(clean, clean + "\\n<followups>\\n顺便列个清洁清单\\n改到周日上午\\n</followups>")));
+
+        // Act
+        var result = await Runtime(gateway).ExecuteAsync(Request(OverlapsSavedTask), default);
+
+        // Assert
+        result.Text.Should().StartWith(clean, because: "the model's own reply still opens the answer");
+        result.Text.Should().Contain("「大扫除」和已有的「羽毛球」（周六 09:00–11:00）时间重叠",
+            because: "the overlap note must not be cut off by the model's follow-up block");
+        result.Text.Should().NotContain("followups", because: "no block is ever shown");
+        result.FollowUps.Should().Equal(["帮我把「大扫除」挪个时间", "顺便列个清洁清单", "改到周日上午"],
+            because: "one row holds three: move first, then the model's own; \"keep it as is\" drops, as tapping it does nothing more");
+    }
+
+    [Fact]
+    public async Task Handle_PrewrittenReplyIsOnlyFollowUpsAndOverlapsSavedTask_NoteStaysInTheUsersLanguage()
+    {
+        // Arrange: the model's whole reply is a Chinese follow-up block, and the time clashes with a saved task.
+        var gateway = new ScriptedGateway(new ModelToolCallRequest("add", "add_items",
+            AddCleaning.Replace("帮你暂排在周六 8:00–10:00，待你确认。", "<followups>\\n顺便列个清洁清单\\n</followups>")));
+
+        // Act
+        var result = await Runtime(gateway).ExecuteAsync(Request(OverlapsSavedTask), default);
+
+        // Assert
+        result.Text.Should().StartWith("提醒一下：「大扫除」和已有的「羽毛球」",
+            because: "the note follows the user's language and does not open with blank lines");
+        result.FollowUps.Should().Equal(["帮我把「大扫除」挪个时间", "顺便列个清洁清单", "就这样，不用改"],
+            because: "the clash buttons stay in Chinese, and with one model button all three fit");
+    }
+
     private static Task<ScheduleAssessment> OverlapsSavedTask(IReadOnlyList<TaskProposal> items, CancellationToken ct)
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById("Australia/Perth");
