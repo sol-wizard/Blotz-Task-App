@@ -127,7 +127,7 @@ export function handleOtherErrors(error: AxiosError) {
 
   if (!error.response) {
     // No response: network error / timeout
-    console.warn("Network error or no response from server");
+    console.log("Network error or no response from server");
     // You could show a toast: "Check your internet connection"
   } else {
     switch (status) {
