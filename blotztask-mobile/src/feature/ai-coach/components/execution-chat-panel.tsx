@@ -4,7 +4,6 @@ import {
   Alert,
   Keyboard,
   CellRendererProps,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -13,6 +12,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useTranslation } from "react-i18next";
 import { router } from "expo-router";
 import Toast from "react-native-toast-message";
@@ -628,7 +628,7 @@ export function ExecutionChatPanel() {
   };
 
   return (
-    <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView className="flex-1" behavior="padding">
       <CoachHeader
         actionsDisabled={tickBusy || status !== "ready" || generating
           || snapshot?.artifacts.some(card => card.status === "processing") === true}
@@ -758,7 +758,7 @@ export function ExecutionChatPanel() {
       {editingCard?.item.kind === "note" && (
         <Modal visible transparent animationType="fade" onRequestClose={() => setEditingCard(null)}>
           <KeyboardAvoidingView className="flex-1 bg-black/40 justify-center px-5"
-            behavior={Platform.OS === "ios" ? "padding" : undefined}>
+            behavior="padding">
             <ReviewNoteEditor key={editingCard.item.fields.itemId} initial={editingCard.item.fields} busy={generating}
               onCancel={() => setEditingCard(null)} onSave={(fields) => void saveCardEdit(fields)} />
           </KeyboardAvoidingView>
