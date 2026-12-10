@@ -18,16 +18,16 @@ public class UpdateSubtaskCommand
 
 public class UpdateSubtaskCommandHandler(BlotzTaskDbContext db, ILogger<UpdateSubtaskCommandHandler> logger)
 {
-    public async Task<string> Handle(UpdateSubtaskCommand command, int parentTaskId, int subtaskId, CancellationToken ct = default)
+    public async Task<string> Handle(UpdateSubtaskCommand command, int parentTaskId, int subtaskId, Guid userId, CancellationToken ct = default)
     {
         logger.LogInformation("Updating subtask {SubtaskId} for task {TaskId}", subtaskId, parentTaskId);
 
         var subtask = await db.Subtasks
-            .FirstOrDefaultAsync(s => s.Id == subtaskId && s.ParentTaskId == parentTaskId, ct);
+            .FirstOrDefaultAsync(s => s.Id == subtaskId && s.ParentTask.UserId == userId && s.ParentTaskId == parentTaskId, ct);
 
         if (subtask == null)
         {
-            logger.LogError("Subtask {SubtaskId} not found for task {TaskId}", subtaskId, parentTaskId);
+            logger.LogWarning("Subtask {SubtaskId} not found for task {TaskId}", subtaskId, parentTaskId);
             throw new NotFoundException($"Subtask {subtaskId} under Task {parentTaskId} was not found.");
         }
 

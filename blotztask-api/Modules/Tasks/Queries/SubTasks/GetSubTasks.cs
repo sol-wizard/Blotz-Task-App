@@ -9,6 +9,8 @@ public class GetSubtasksByTaskIdQuery
 {
     [Required]
     public required int TaskId { get; init; }
+
+    public required Guid UserId { get; init; }
 }
 
 public class GetSubtasksByTaskIdQueryHandler(BlotzTaskDbContext db)
@@ -17,7 +19,7 @@ public class GetSubtasksByTaskIdQueryHandler(BlotzTaskDbContext db)
     {
         var taskExists = await db.TaskItems
             .AsNoTracking()
-            .AnyAsync(x => x.Id == query.TaskId, ct);
+            .AnyAsync(x => x.Id == query.TaskId && x.UserId == query.UserId, ct);
 
         if (!taskExists)
             return null;

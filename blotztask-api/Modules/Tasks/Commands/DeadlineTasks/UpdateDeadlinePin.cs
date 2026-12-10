@@ -22,7 +22,7 @@ public class UpdateDeadlinePinCommandHandler(BlotzTaskDbContext db, ILogger<Upda
     public async Task<bool> Handle(UpdateDeadlinePinCommand command, CancellationToken ct)
     {
         var deadline = await db.TaskDeadlines
-            .FirstOrDefaultAsync(x => x.TaskItemId == command.TaskId, ct);
+            .FirstOrDefaultAsync(x => x.TaskItemId == command.TaskId && x.TaskItem.UserId == command.UserId, ct);
 
         if (deadline == null)
         {
