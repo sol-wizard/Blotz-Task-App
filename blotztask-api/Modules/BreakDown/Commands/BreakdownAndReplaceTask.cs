@@ -54,7 +54,7 @@ public class BreakdownAndReplaceTaskCommandHandler(
                     Duration = subtask.Duration,
                     Order = subtask.Order
                 }).ToList()
-            }, ct);
+            }, command.UserId, ct);
         }
 
         logger.LogInformation(

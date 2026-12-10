@@ -74,7 +74,7 @@ public class RunTaskBreakdownJobCommandHandler(
                     Duration = subtask.Duration,
                     Order = subtask.Order
                 }).ToList()
-            }, ct);
+            }, request.UserId, ct);
 
             await FinishAsync(request, startedAt, BreakdownJobStatus.Succeeded, null, ct);
         }

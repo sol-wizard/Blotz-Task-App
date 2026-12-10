@@ -9,7 +9,6 @@ namespace BlotzTask.Modules.Labels;
 [Route("api/[controller]")]
 public class LabelController(
     GetAllLabelsQueryHandler getAllLabelsQueryHandler,
-    GetLabelTaskCountQueryHandler getLabelTaskCountQueryHandler,
     AddCustomLabelCommandHandler addCustomLabelCommandHandler,
     DeleteCustomLabelCommandHandler deleteCustomLabelCommandHandler
 ) : AuthorizedControllerBase
@@ -22,13 +21,6 @@ public class LabelController(
 
         var query = new GetAllLabelsQuery { UserId = userId };
         return await getAllLabelsQueryHandler.Handle(query, ct);
-    }
-
-    [HttpGet("{labelId}/task-count")]
-    public async Task<LabelTaskCountDto> GetLabelTaskCount(int labelId, CancellationToken ct)
-    {
-        var query = new GetLabelTaskCountQuery { LabelId = labelId };
-        return await getLabelTaskCountQueryHandler.Handle(query, ct);
     }
 
     [HttpPost]

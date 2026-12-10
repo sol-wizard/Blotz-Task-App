@@ -24,14 +24,14 @@ public class AddSubtaskCommandHandler(
     ILogger<AddSubtaskCommandHandler> logger
     )
 {
-    public async Task<int> Handle(AddSubtaskCommand command, CancellationToken ct = default)
+    public async Task<int> Handle(AddSubtaskCommand command, Guid userId, CancellationToken ct = default)
     {
         logger.LogInformation("Adding subtask for task {TaskId}", command.ParentTaskId);
 
-        var parentTaskExists = await db.TaskItems.AnyAsync(t => t.Id == command.ParentTaskId, ct);
+        var parentTaskExists = await db.TaskItems.AnyAsync(t => t.Id == command.ParentTaskId && t.UserId == userId, ct);
         if (!parentTaskExists)
         {
-            logger.LogError("Parent task {TaskId} doesn't exist",  command.ParentTaskId);
+            logger.LogWarning("Parent task {TaskId} not found",  command.ParentTaskId);
             throw new NotFoundException($"Task {command.ParentTaskId} not found");
         }
         var subtask = new Subtask
