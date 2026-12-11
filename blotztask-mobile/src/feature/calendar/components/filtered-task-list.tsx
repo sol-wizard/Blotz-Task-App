@@ -1,3 +1,4 @@
+import { useTaskStatusTimestamp } from "@/shared/hooks/useTaskStatusTimestamp";
 import { FlatList, Pressable, View } from "react-native";
 import { TaskStatusRow } from "../../../shared/components/task-status-row";
 import { TaskListPlaceholder } from "./tasklist-placeholder";
@@ -18,7 +19,6 @@ import { useSwipeableManager } from "@/feature/notes/hooks/useSwipeableManager";
 
 // Module scope: `today_tasks_shown` is once per process, not once per mount of this list.
 let hasTrackedTodayTasksShown = false;
-
 export const FilteredTaskList = ({
   selectedDay,
   onOpenMode,
@@ -37,6 +37,8 @@ export const FilteredTaskList = ({
 
   const { selectedDayTasks, isLoading, isSuccess } = useSelectedDayTasks({ selectedDay });
 
+  const now = useTaskStatusTimestamp(selectedDayTasks);
+
   useEffect(() => {
     if (hasTrackedTodayTasksShown || !isSuccess || !isToday(selectedDay)) return;
     hasTrackedTodayTasksShown = true;
@@ -46,6 +48,7 @@ export const FilteredTaskList = ({
   const { onRowOpen, closeAllRows } = useSwipeableManager();
 
   const filteredSelectedDayTasks = filterSelectedTask({
+    now,
     selectedDayTasks: selectedDayTasks ?? [],
   });
   const safeFilteredTasks = Array.isArray(filteredSelectedDayTasks) ? filteredSelectedDayTasks : [];
@@ -64,6 +67,7 @@ export const FilteredTaskList = ({
       className="shadow shadow-gray-200"
     >
       <TaskCard
+        now={now}
         task={item}
         deleteTask={deleteTask}
         isDeleting={isDeleting}

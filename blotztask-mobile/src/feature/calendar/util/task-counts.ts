@@ -1,11 +1,12 @@
 import { TaskDetailDTO } from "@/shared/models/task-detail-dto";
-import { isBefore } from "date-fns";
 import { TaskFilterGroup } from "../models/task-filter-group";
 
 export function filterSelectedTask({
   selectedDayTasks,
+  now,
 }: {
   selectedDayTasks: TaskDetailDTO[];
+  now: number;
 }): TaskFilterGroup[] {
   const allTasks = selectedDayTasks;
 
@@ -15,15 +16,16 @@ export function filterSelectedTask({
   const overdueTasks: TaskDetailDTO[] = [];
 
   for (const task of selectedDayTasks) {
-    const isTaskTodo = isTodo(task);
-    const isTaskInProgress = isInProgress(task);
-    const isTaskDone = task.isDone;
-    const isTaskOverdue = isOverdue(task);
-
-    if (isTaskTodo) todoTasks.push(task);
-    if (isTaskInProgress) inProgressTasks.push(task);
-    if (isTaskDone) doneTasks.push(task);
-    if (isTaskOverdue) overdueTasks.push(task);
+    if (task.isDone) {
+      doneTasks.push(task);
+    } else if (isTaskOverdue(task, now)) {
+      overdueTasks.push(task);
+    } else {
+      todoTasks.push(task);
+      if (task.startTime && task.endTime && Date.parse(task.startTime) <= now && now < Date.parse(task.endTime)) {
+        inProgressTasks.push(task);
+      }
+    }
   }
 
   return [
@@ -55,23 +57,29 @@ export function filterSelectedTask({
   ];
 }
 
-// function isTodo(task: TaskDetailDTO, selectedDay: Date): boolean {
-function isTodo(task: TaskDetailDTO): boolean {
-  if (task.isDone) return false;
-  const nowTime = Date.now();
-
-  if (task.endTime && new Date(task.endTime).getTime() <= nowTime) return false;
-  return true;
+export function isTaskOverdue(task: TaskDetailDTO, now: number): boolean {
+  return !task.isDone && Boolean(task.endTime) && Date.parse(task.endTime) <= now;
 }
 
-const isInProgress = (task: TaskDetailDTO) => {
-  if (!task.startTime || !task.endTime) return false;
-  const start = new Date(task.startTime);
-  const end = new Date(task.endTime);
-  return !task.isDone && start <= new Date() && end > new Date();
-};
+export function getNextTaskStatusChange(
+  tasks: TaskDetailDTO[],
+  now: number,
+): number | null {
+  let nextChange: number | null = null;
 
-const isOverdue = (task: TaskDetailDTO) => {
-  if (!task.endTime) return false;
-  return !task.isDone && isBefore(new Date(task.endTime), new Date());
-};
+  for (const task of tasks) {
+    if (task.isDone || !task.endTime) continue;
+
+    const end = Date.parse(task.endTime);
+    if (!Number.isFinite(end) || end <= now) continue;
+
+    const start = task.startTime ? Date.parse(task.startTime) : NaN;
+    const nextForTask = start > now && start < end ? start : end;
+
+    if (nextChange === null || nextForTask < nextChange) {
+      nextChange = nextForTask;
+    }
+  }
+
+  return nextChange;
+}
