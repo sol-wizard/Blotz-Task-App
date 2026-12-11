@@ -14,7 +14,9 @@ export function useVoiceRecorder(
 ) {
   const { t } = useTranslation("aiTaskGenerate");
   return useSharedVoiceRecorder(submitAudioForTranscription, {
-    onError: (error) => showErrorToast(t(`errors.${error}`)),
+    // No speech is not a bug, so it gets no 「反馈」 button; a failed recording might be one.
+    onError: (error) =>
+      showErrorToast(t(`errors.${error}`), { showFeedback: error !== "emptyAudio" }),
     onFailure,
   });
 }

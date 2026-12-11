@@ -23,6 +23,8 @@ public class FeedbackController(
         [FromForm] string? appVersion,
         [FromForm] string? platform,
         [FromForm] string? deviceModel,
+        // Sentry event ID of the error the user is reporting. The app gets it from the global query/mutation
+        // error handler and sends it only when the feedback was started from an error toast's 「反馈」 button.
         [FromForm][MaxLength(64)] string? errorEventId,
         CancellationToken ct)
     {

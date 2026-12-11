@@ -70,6 +70,10 @@ public class SubmitFeedbackCommandHandler(
         string? errorEventId,
         string? fileToken)
     {
+        // These Chinese keys are the column names of the 「App内原始反馈」 table in Lark. They must
+        // match it exactly and be kept in sync with it: a missing column makes the whole
+        // submission fail.
+        // Table: https://blotztask.jp.larksuite.com/wiki/Sp98wgo4FiRgBUksYWwjJLpOpWd
         var fields = new Dictionary<string, object>
         {
             ["反馈详情"] = text,

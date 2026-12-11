@@ -1,5 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
+import NetInfo from "@react-native-community/netinfo";
 import { showErrorToast } from "@/shared/util/show-error-toast";
 import * as Sentry from "@sentry/react-native";
 import i18n from "@/i18n";
@@ -7,7 +8,7 @@ import { isSessionKeptError } from "@/shared/services/api/refresh-failure";
 
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({
-    onError: (error, query) => {
+    onError: async (error, query) => {
       if (isAxiosError(error) && error.response?.status === 401) {
         return;
       }
@@ -15,15 +16,16 @@ export const queryClient = new QueryClient({
 
       if (__DEV__) console.error("[Query Error]", error);
       const sentryEventId = reportToSentry(error, "query");
+      const isOffline = await isDeviceOffline(error);
 
       showErrorToast(getErrorMessage(error), {
         sentryEventId,
-        showFeedback: !isNoConnection(error),
+        showFeedback: !isOffline,
       });
     },
   }),
   mutationCache: new MutationCache({
-    onError: (error, _variables, _context, mutation) => {
+    onError: async (error, _variables, _context, mutation) => {
       if (isAxiosError(error) && error.response?.status === 401) {
         return;
       }
@@ -31,10 +33,11 @@ export const queryClient = new QueryClient({
 
       if (__DEV__) console.error("[Mutation Error]", error);
       const sentryEventId = reportToSentry(error, "mutation");
+      const isOffline = await isDeviceOffline(error);
 
       showErrorToast(getErrorMessage(error, mutation.meta), {
         sentryEventId,
-        showFeedback: !isNoConnection(error),
+        showFeedback: !isOffline,
       });
     },
   }),
@@ -63,9 +66,14 @@ export const queryClient = new QueryClient({
   },
 });
 
-// No response at all: the phone is offline, so 「反馈」 is left out (it could not be sent either).
-function isNoConnection(error: unknown): boolean {
-  return isAxiosError(error) && !error.response;
+// The phone itself is offline, so 「反馈」 is left out (it could not be sent either). Only a request
+// that got no response can be an offline failure; the device's own network state then tells it apart
+// from a server that is down, where the user still has a real problem to report.
+// `isInternetReachable` is null until the first check finishes, which counts as online.
+async function isDeviceOffline(error: unknown): Promise<boolean> {
+  if (!isAxiosError(error) || error.response) return false;
+  const state = await NetInfo.fetch();
+  return state.isConnected === false || state.isInternetReachable === false;
 }
 
 // A kept-session failure is already reported once as `token_refresh_failed`; reporting it

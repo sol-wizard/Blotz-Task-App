@@ -40,10 +40,6 @@ const MIN_HOLD_MS = 300;
 // Same as the AI sheet: how long the "mic is off" reason replaces the caption.
 const HINT_AUTO_HIDE_MS = 2500;
 
-type FeedbackFormField = {
-  text: string;
-};
-
 // Set when the screen opens with something already attached: from the screenshot card (the page),
 // or from 「反馈」 on an error toast (route `error-feedback`: the page plus the error).
 type FeedbackRouteParams = {
@@ -54,12 +50,12 @@ type FeedbackRouteParams = {
   errorEventId?: string;
 };
 
-type SettingsFeedbackScreenProps = {
+export default function SettingsFeedbackScreen({
   // Under Settings the tab bar covers the home indicator; as a modal the screen pads it itself.
+  hasTabBar = true,
+}: {
   hasTabBar?: boolean;
-};
-
-export default function SettingsFeedbackScreen({ hasTabBar = true }: SettingsFeedbackScreenProps) {
+}) {
   const router = useRouter();
   const { imageUri, imageWidth, imageHeight, errorMessage, errorEventId } =
     useLocalSearchParams<FeedbackRouteParams>();
@@ -71,7 +67,7 @@ export default function SettingsFeedbackScreen({ hasTabBar = true }: SettingsFee
     ? Math.max(0, MAX_TEXT_LENGTH - errorLine.length - 1)
     : MAX_TEXT_LENGTH;
   const { t: tVoice } = useTranslation("aiTaskGenerate");
-  const { control, handleSubmit, getValues, setValue } = useForm<FeedbackFormField>({
+  const { control, handleSubmit, getValues, setValue } = useForm<{ text: string }>({
     defaultValues: { text: "" },
   });
   const text = useWatch({ control, name: "text" });
@@ -114,8 +110,11 @@ export default function SettingsFeedbackScreen({ hasTabBar = true }: SettingsFee
 
   const isVoiceBusy = isRecording || isTranscribing;
   // With an error attached, the error line alone is enough to send.
-  const hasContent = text.trim().length > 0 || errorLine !== null;
-  const canSubmit = hasContent && !isSubmitting && !isProcessingImage && !isVoiceBusy;
+  const canSubmit =
+    (text.trim().length > 0 || errorLine !== null) &&
+    !isSubmitting &&
+    !isProcessingImage &&
+    !isVoiceBusy;
   const canEditImage = !isSubmitting && !isProcessingImage;
 
   const handlePickImage = async () => {
@@ -133,7 +132,7 @@ export default function SettingsFeedbackScreen({ hasTabBar = true }: SettingsFee
     }
   };
 
-  const handleFormSubmit = async (data: FeedbackFormField) => {
+  const handleFormSubmit = async (data: { text: string }) => {
     if (!canSubmit || isSendingRef.current) return;
     isSendingRef.current = true;
     try {

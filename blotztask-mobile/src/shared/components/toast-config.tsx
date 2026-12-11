@@ -22,16 +22,6 @@ const NO_FEEDBACK_PATHS = [
   "/update-required",
 ];
 
-// A missing screenshot must never block the feedback screen, so a failed capture opens it without one.
-async function tryCaptureCurrentPage(): Promise<FeedbackImage | null> {
-  try {
-    return await captureCurrentPage();
-  } catch (error) {
-    if (__DEV__) console.warn("[Feedback] Screen capture failed.", error);
-    return null;
-  }
-}
-
 function ErrorToast({ text1, props, onPress }: ToastConfigParams<ErrorToastProps | undefined>) {
   const { t } = useTranslation("common");
   const { width } = useWindowDimensions();
@@ -39,23 +29,29 @@ function ErrorToast({ text1, props, onPress }: ToastConfigParams<ErrorToastProps
   // Never reset: once tapped, this toast is on its way out, and the next error gets a fresh one.
   const isOpeningRef = useRef(false);
   const pathname = usePathname();
-  const message = text1 ?? "";
   // Every error offers 「反馈」 unless the caller turned it off, or the user is already giving feedback.
   // The feedback screen needs a login, so signed-out screens (e.g. sign-in) don't offer it either.
-  const isSignedIn = queryClient.getQueryData(AUTH_QUERY_KEY) === true;
   const showFeedback =
-    props?.showFeedback !== false && isSignedIn && !NO_FEEDBACK_PATHS.includes(pathname);
+    props?.showFeedback !== false &&
+    queryClient.getQueryData(AUTH_QUERY_KEY) === true &&
+    !NO_FEEDBACK_PATHS.includes(pathname);
 
   const handleFeedback = async () => {
     if (isOpeningRef.current) return;
     isOpeningRef.current = true;
     // Captured before hiding, so the screenshot shows the error the user is reporting.
-    const screenshot = await tryCaptureCurrentPage();
+    // A missing screenshot must never block the feedback screen, so a failed capture opens it without one.
+    let screenshot: FeedbackImage | null = null;
+    try {
+      screenshot = await captureCurrentPage();
+    } catch (error) {
+      if (__DEV__) console.warn("[Feedback] Screen capture failed.", error);
+    }
     Toast.hide();
     router.push({
       pathname: "/error-feedback",
       params: {
-        errorMessage: message,
+        errorMessage: text1 ?? "",
         ...(props?.sentryEventId ? { errorEventId: props.sentryEventId } : {}),
         ...(screenshot
           ? {
@@ -77,7 +73,7 @@ function ErrorToast({ text1, props, onPress }: ToastConfigParams<ErrorToastProps
         <ASSETS.toastFail width={27} height={22} />
       </View>
       <Pressable className="flex-1 justify-center pl-2 pr-2" onPress={onPress}>
-        <Text className="text-white font-baloo leading-5 flex-wrap pt-0.5">{message}</Text>
+        <Text className="text-white font-baloo leading-5 flex-wrap pt-0.5">{text1}</Text>
       </Pressable>
       {showFeedback && (
         <TouchableOpacity
@@ -97,7 +93,7 @@ function ErrorToast({ text1, props, onPress }: ToastConfigParams<ErrorToastProps
       </TouchableOpacity>
     </View>
   );
-};
+}
 
 const SuccessToast = (props: ToastConfigParams<unknown>) => {
   const { width } = useWindowDimensions();
