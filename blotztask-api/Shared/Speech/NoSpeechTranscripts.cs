@@ -40,6 +40,17 @@ public static class NoSpeechTranscripts
         "amaraorg",   // "字幕由 Amara.org 社区提供"
     ];
 
+    private const int SongCreditMaxLength = 12;
+
+    // Whisper hallucinates song-writer credits from music-video intros during silence.
+    // Only match short lines so real speech mentioning 作词/作曲 passes through.
+    private static readonly string[] SongCreditPrefixes =
+    [
+        "词曲",
+        "作词",
+        "作曲",
+    ];
+
     public static bool Matches(string transcript, bool allowConversationalPhrases = false)
     {
         var normalized = Normalize(transcript);
@@ -47,8 +58,13 @@ public static class NoSpeechTranscripts
         return normalized.Length == 0
                || (!allowConversationalPhrases && ConversationalPhrases.Contains(normalized))
                || ExactPhrases.Contains(normalized)
-               || Markers.Any(normalized.Contains);
+               || Markers.Any(normalized.Contains)
+               || IsSongCreditLine(normalized);
     }
+
+    private static bool IsSongCreditLine(string normalized) =>
+        normalized.Length <= SongCreditMaxLength
+        && SongCreditPrefixes.Any(prefix => normalized.StartsWith(prefix, StringComparison.Ordinal));
 
     // Letters and digits only, lower-cased.
     private static string Normalize(string text) =>
