@@ -4,9 +4,66 @@ import Toast, { ToastConfigParams } from "react-native-toast-message";
 import Animated from "react-native-reanimated";
 import { MotionAnimations } from "@/shared/constants/animations/motion";
 import { ASSETS } from "@/shared/constants/assets";
+import { useRef } from "react";
+import { router, usePathname } from "expo-router";
+import { useTranslation } from "react-i18next";
+import { captureCurrentPage } from "@/feature/settings/util/capture-current-page";
+import { FeedbackImage } from "@/feature/settings/modals/feedback-image";
+import { ErrorToastProps } from "@/shared/util/show-error-toast";
+import { queryClient } from "@/shared/util/queryClient";
+import { AUTH_QUERY_KEY } from "@/shared/hooks/useAuth";
 
-const ErrorToast = (props: ToastConfigParams<unknown>) => {
+// Where 「反馈」 is hidden: the feedback routes (an error there must not open it again), and
+// the update-required screen, which the app doesn't let the user leave.
+const NO_FEEDBACK_PATHS = [
+  "/error-feedback",
+  "/feedback",
+  "/settings/feedback",
+  "/update-required",
+];
+
+function ErrorToast({ text1, props, onPress }: ToastConfigParams<ErrorToastProps | undefined>) {
+  const { t } = useTranslation("common");
   const { width } = useWindowDimensions();
+  // A ref, not state, so a fast double tap can't take two screenshots and open the screen twice.
+  // Never reset: once tapped, this toast is on its way out, and the next error gets a fresh one.
+  const isOpeningRef = useRef(false);
+  const pathname = usePathname();
+  // Every error offers 「反馈」 unless the caller turned it off, or the user is already giving feedback.
+  // The feedback screen needs a login, so signed-out screens (e.g. sign-in) don't offer it either.
+  const showFeedback =
+    props?.showFeedback !== false &&
+    queryClient.getQueryData(AUTH_QUERY_KEY) === true &&
+    !NO_FEEDBACK_PATHS.includes(pathname);
+
+  const handleFeedback = async () => {
+    if (isOpeningRef.current) return;
+    isOpeningRef.current = true;
+    // Captured before hiding, so the screenshot shows the error the user is reporting.
+    // A missing screenshot must never block the feedback screen, so a failed capture opens it without one.
+    let screenshot: FeedbackImage | null = null;
+    try {
+      screenshot = await captureCurrentPage();
+    } catch (error) {
+      if (__DEV__) console.warn("[Feedback] Screen capture failed.", error);
+    }
+    Toast.hide();
+    router.push({
+      pathname: "/error-feedback",
+      params: {
+        errorMessage: text1 ?? "",
+        ...(props?.sentryEventId ? { errorEventId: props.sentryEventId } : {}),
+        ...(screenshot
+          ? {
+              imageUri: screenshot.uri,
+              imageWidth: String(screenshot.width),
+              imageHeight: String(screenshot.height),
+            }
+          : {}),
+      },
+    });
+  };
+
   return (
     <View
       style={{ elevation: 0, maxWidth: width - 32, alignSelf: "center" }}
@@ -15,9 +72,18 @@ const ErrorToast = (props: ToastConfigParams<unknown>) => {
       <View style={{ flexShrink: 0 }}>
         <ASSETS.toastFail width={27} height={22} />
       </View>
-      <Pressable className="flex-1 justify-center pl-2 pr-2" onPress={props.onPress}>
-        <Text className="text-white font-baloo leading-5 flex-wrap pt-0.5">{props.text1}</Text>
+      <Pressable className="flex-1 justify-center pl-2 pr-2" onPress={onPress}>
+        <Text className="text-white font-baloo leading-5 flex-wrap pt-0.5">{text1}</Text>
       </Pressable>
+      {showFeedback && (
+        <TouchableOpacity
+          onPress={() => void handleFeedback()}
+          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+          className="bg-white/15 rounded-full px-3 py-1"
+        >
+          <Text className="text-white font-balooBold text-sm">{t("errorToast.feedback")}</Text>
+        </TouchableOpacity>
+      )}
       <TouchableOpacity
         onPress={() => Toast.hide()}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -27,7 +93,7 @@ const ErrorToast = (props: ToastConfigParams<unknown>) => {
       </TouchableOpacity>
     </View>
   );
-};
+}
 
 const SuccessToast = (props: ToastConfigParams<unknown>) => {
   const { width } = useWindowDimensions();
@@ -102,7 +168,7 @@ const WarningToast = (props: ToastConfigParams<unknown>) => {
 };
 
 export const toastConfig = {
-  error: (props: ToastConfigParams<unknown>) => <ErrorToast {...props} />,
+  error: (params: ToastConfigParams<ErrorToastProps | undefined>) => <ErrorToast {...params} />,
   success: (props: ToastConfigParams<unknown>) => <SuccessToast {...props} />,
   warning: (props: ToastConfigParams<unknown>) => <WarningToast {...props} />,
 };

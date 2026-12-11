@@ -11,7 +11,7 @@ import {
   ExtractedTaskDTO,
 } from "../models/ai-result-message-dto";
 import { useTranslation } from "react-i18next";
-import Toast from "react-native-toast-message";
+import { showErrorToast } from "@/shared/util/show-error-toast";
 import type { AiTaskGenerationTurn, AiTaskInputMode } from "@/shared/constants/posthog-events";
 import { analytics } from "@/shared/services/analytics";
 
@@ -23,6 +23,16 @@ const ERROR_CODE_TO_I18N_KEY: Record<string, string> = {
   Canceled: "errors.canceled",
   QuotaExceeded: "errors.quotaExceeded",
 };
+
+// Errors that are not bugs (a limit, no speech, a filtered or canceled request), so they get no
+// 「反馈」 button: feedback sent from them would only add rows to the Lark table that need no action.
+const NO_FEEDBACK_ERROR_CODES = [
+  "QuotaExceeded",
+  "TokenLimited",
+  "EmptyAudio",
+  "Canceled",
+  "BlockedByContentFilter",
+];
 
 export function useAiTaskGenerator({
   setIsAiGenerating,
@@ -77,7 +87,7 @@ export function useAiTaskGenerator({
         errorCode: "NetworkError",
         durationMs: startedAt !== null ? Date.now() - startedAt : undefined,
       });
-      Toast.show({ type: "error", text1: t("errors.default") });
+      showErrorToast(t("errors.default"));
     }
   };
 
@@ -109,7 +119,7 @@ export function useAiTaskGenerator({
         errorCode: "NetworkError",
         durationMs: startedAt !== null ? Date.now() - startedAt : undefined,
       });
-      Toast.show({ type: "error", text1: t("errors.default") });
+      showErrorToast(t("errors.default"));
     }
   };
 
@@ -134,7 +144,7 @@ export function useAiTaskGenerator({
         next.splice(index, 0, removed);
         return next;
       });
-      Toast.show({ type: "error", text1: t("errors.default") });
+      showErrorToast(t("errors.default"));
     }
   };
 
@@ -156,7 +166,7 @@ export function useAiTaskGenerator({
         next.splice(index, 0, removed);
         return next;
       });
-      Toast.show({ type: "error", text1: t("errors.default") });
+      showErrorToast(t("errors.default"));
     }
   };
 
@@ -178,7 +188,7 @@ export function useAiTaskGenerator({
         next.splice(index, 0, removed);
         return next;
       });
-      Toast.show({ type: "error", text1: t("errors.default") });
+      showErrorToast(t("errors.default"));
     }
   };
 
@@ -238,7 +248,9 @@ export function useAiTaskGenerator({
     });
 
     const i18nKey = ERROR_CODE_TO_I18N_KEY[error.errorCode] ?? "errors.default";
-    Toast.show({ type: "error", text1: t(i18nKey) });
+    showErrorToast(t(i18nKey), {
+      showFeedback: !NO_FEEDBACK_ERROR_CODES.includes(error.errorCode),
+    });
   };
 
   useEffect(() => {
