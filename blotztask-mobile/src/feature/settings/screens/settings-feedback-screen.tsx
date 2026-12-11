@@ -8,6 +8,8 @@ import {
   Platform,
   Keyboard,
   TextInput,
+  type NativeSyntheticEvent,
+  type TextInputSelectionChangeEventData,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useKeyboardState } from "react-native-keyboard-controller";
@@ -21,6 +23,7 @@ import { showErrorToast } from "@/shared/util/show-error-toast";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
 import { useTranslation } from "react-i18next";
 import { useDebouncedCallback } from "use-debounce";
+
 import { FormTextInput } from "@/shared/components/form-text-input";
 import { HoldToTalkPill } from "@/feature/ai-task-generate/component/hold-to-talk-pill";
 import { MicPermissionHint } from "@/feature/ai-task-generate/component/mic-permission-hint";
@@ -28,7 +31,7 @@ import { useVoiceRecorder } from "@/feature/ai-task-generate/hooks/useVoiceRecor
 import { useMicPermission } from "@/feature/ai-task-generate/hooks/useMicPermission";
 import { useSubmitFeedbackMutation } from "../hooks/useSubmitFeedbackMutation";
 import { useTranscribeFeedbackMutation } from "../hooks/useTranscribeFeedbackMutation";
-import { appendTranscript } from "../util/append-transcript";
+import { insertTranscript, type TextSelection } from "../util/append-transcript";
 import { compressFeedbackImage } from "../util/compress-feedback-image";
 import { FeedbackImage } from "../modals/feedback-image";
 import { analytics } from "@/shared/services/analytics";
@@ -77,15 +80,12 @@ export default function SettingsFeedbackScreen({
   const [isProcessingImage, setIsProcessingImage] = useState(false);
   const { submitFeedback, isSubmitting } = useSubmitFeedbackMutation();
   const textInputRef = useRef<TextInput>(null);
+  const lastSelectionRef = useRef<TextSelection | undefined>(undefined);
+  const [requestedSelection, setRequestedSelection] = useState<TextSelection | undefined>(
+    undefined,
+  );
   const { isVisible: isKeyboardVisible } = useKeyboardState();
   const { transcribeFeedback, isTranscribing } = useTranscribeFeedbackMutation();
-
-  // The transcript is added after what is already typed; errors are toasted by the global handler.
-  const addSpokenText = async (uri: string) => {
-    const transcript = await transcribeFeedback(uri);
-    const combined = appendTranscript(getValues("text"), transcript, maxTextLength);
-    setValue("text", combined, { shouldDirty: true });
-  };
 
   const { isRecording, startListening, stopAndUpload, cancelListening } =
     useVoiceRecorder(addSpokenText);
@@ -101,10 +101,6 @@ export default function SettingsFeedbackScreen({
   const hasStartedRecording = useRef(false);
   const heldLongEnough = useRef(false);
 
-  useEffect(() => {
-    analytics.trackScreenViewed(SCREEN_NAMES.SETTINGS_FEEDBACK);
-  }, []);
-
   // A ref, not state, so a fast double tap can't send twice before the re-render.
   const isSendingRef = useRef(false);
 
@@ -116,6 +112,46 @@ export default function SettingsFeedbackScreen({
     !isProcessingImage &&
     !isVoiceBusy;
   const canEditImage = !isSubmitting && !isProcessingImage;
+
+  useEffect(() => {
+    analytics.trackScreenViewed(SCREEN_NAMES.SETTINGS_FEEDBACK);
+  }, []);
+
+  const releaseRequestedSelection = () => {
+    setRequestedSelection(undefined);
+  };
+
+  const handleSelectionChange = (
+    event: NativeSyntheticEvent<TextInputSelectionChangeEventData>,
+  ) => {
+    const next = event.nativeEvent.selection;
+    lastSelectionRef.current = next;
+    // The cursor is controlled for one update only. Native typing and selection take over.
+    releaseRequestedSelection();
+  };
+
+  // Read the latest text and cursor after transcription; errors use the global handler.
+  async function addSpokenText(uri: string) {
+    const transcript = await transcribeFeedback(uri);
+    const current = getValues("text");
+    const previousSelection = lastSelectionRef.current ?? {
+      start: current.length,
+      end: current.length,
+    };
+    const result = insertTranscript(current, transcript, maxTextLength, previousSelection);
+    if (
+      result.text === current &&
+      result.selection.start === previousSelection.start &&
+      result.selection.end === previousSelection.end
+    ) {
+      return;
+    }
+
+    // Update the ref immediately so the next recording continues at this position.
+    lastSelectionRef.current = result.selection;
+    if (result.text !== current) setValue("text", result.text, { shouldDirty: true });
+    setRequestedSelection(result.selection);
+  }
 
   const handlePickImage = async () => {
     setIsProcessingImage(true);
@@ -231,7 +267,14 @@ export default function SettingsFeedbackScreen({
               control={control}
               inputRef={textInputRef}
               className="font-baloo text-lg text-secondary min-h-40"
-              inputProps={{ maxLength: maxTextLength, textAlignVertical: "top" }}
+              inputProps={{
+                maxLength: maxTextLength,
+                textAlignVertical: "top",
+                selection: requestedSelection,
+                onSelectionChange: handleSelectionChange,
+                onChange: releaseRequestedSelection,
+                onTouchStart: releaseRequestedSelection,
+              }}
             />
             <Text className="text-sm font-baloo text-secondary/50 text-right">
               {text.length} / {maxTextLength}

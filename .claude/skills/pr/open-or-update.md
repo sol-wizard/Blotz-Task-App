@@ -30,7 +30,14 @@ CI will not catch a mistake. `pr-release-note-check.yml` only greps for *any* `-
    - PR exists → **update mode**: rewrite the body with `gh pr edit --body-file`.
    - No PR → **create mode**.
 
-4. **Classify Status.** Run both reachability checks and keep the evidence — the dev confirms a claim, not a guess.
+4. **Check code standards (create mode only).** Runs once, before the PR opens and Discord pings reviewers; update mode skips it.
+   - Read `blotztask-mobile/CODE_STANDARDS.md` if the diff touches `blotztask-mobile/`, and `blotztask-api/CODE_STANDARDS.md` if it touches `blotztask-api/`. Follow the rules at the top of each file.
+   - Check only the lines changed in `git diff main...HEAD`.
+   - Apply the **(autocorrect)** rules yourself, then tell the dev every change made (file, line, rule) and commit them as one commit: `chore: apply code standards`.
+   - List every other rule the diff breaks as suggestions (file, line, rule). The dev picks which to fix; fix only those, and leave the rest as they are.
+   - If any code changed, re-read the diff (step 2) before drafting the body.
+
+5. **Classify Status.** Run both reachability checks and keep the evidence — the dev confirms a claim, not a guess.
 
    | Check | What to look for | Verdict |
    |---|---|---|
@@ -50,7 +57,7 @@ CI will not catch a mistake. `pr-release-note-check.yml` only greps for *any* `-
 
    Worked example: `AppVersionController` → route `api/app-version` → search `app-version` → hits `version-service.ts:45`, so it **has** a caller.
 
-5. **Apply the consistency rules.** These are the point of the skill.
+6. **Apply the consistency rules.** These are the point of the skill.
    - All four Status lines present, **exactly one** ticked.
    - Release note `none` **if and only if** Internal or Hidden. Never `none` alongside User-facing or Beta.
    - User-facing or Beta needs one sentence written as a **marketing announcement, not a changelog entry**: name what got better at a high level, then at most one short clause of scope. Enumerating behavioural details buries what is being announced — details belong in the Summary, never here. Still no file names, no type names, no "refactored".
@@ -59,17 +66,17 @@ CI will not catch a mistake. `pr-release-note-check.yml` only greps for *any* `-
    - Strip every `<!-- -->` comment from the template.
    - Keep the ticked Status line and the `>` Release note line in the template's exact format — `preview-next-release.yml` reads those two lines. Summary length doesn't matter to the pipeline.
 
-6. **Draft the body.** Use `.github/pull_request_template.md` in its committed section order. Concise throughout — favour tight bullets over prose, cut any sentence that would not change what a reviewer does.
+7. **Draft the body.** Use `.github/pull_request_template.md` in its committed section order. Concise throughout — favour tight bullets over prose, cut any sentence that would not change what a reviewer does.
 
    Title: derive from the commits and follow whichever style they already use (`fix(ai): ...` when the commits use that form, a plain sentence otherwise). Do not impose a convention the repo does not have.
 
-7. **Review level.** Every PR carries one `L1`–`L4` label, copied from its PBI. It decides who Discord pings and who must approve. Ask the dev for the PBI number and read its label from the private repo: `gh issue view <n> -R Blotz-Org/Blotz-Task-App-Private --json labels --jq '[.labels[].name | select(test("^L[1-4]$"))][0]'`. If the PBI has none, or there's no PBI, suggest one with a one-sentence reason and let the dev choose — rules in `.claude/skills/pbi/review-levels.md`. When the PBI had none, write the chosen level back to it too, so the PBI and PR agree: `gh issue edit <n> -R Blotz-Org/Blotz-Task-App-Private --add-label <level>`. In update mode, skip this if the PR already has a level label. The Discord post only reads the level when the PR opens, so if the level changes later, tell the dev to let the new reviewers know themselves.
+8. **Review level.** Every PR carries one `L1`–`L4` label, copied from its PBI. It decides who Discord pings and who must approve. Ask the dev for the PBI number and read its label from the private repo: `gh issue view <n> -R Blotz-Org/Blotz-Task-App-Private --json labels --jq '[.labels[].name | select(test("^L[1-4]$"))][0]'`. If the PBI has none, or there's no PBI, suggest one with a one-sentence reason and let the dev choose — rules in `.claude/skills/pbi/review-levels.md`. When the PBI had none, write the chosen level back to it too, so the PBI and PR agree: `gh issue edit <n> -R Blotz-Org/Blotz-Task-App-Private --add-label <level>`. In update mode, skip this if the PR already has a level label. The Discord post only reads the level when the PR opens, so if the level changes later, tell the dev to let the new reviewers know themselves.
 
    **Proof goes in the body.** Add one `Verified:` line to the Summary with the proof the `pbi` implement step produced: backend → the test command and its result; UI → the real-device screenshots (attach them); both → both. **Only check that it's there — never run tests yourself**: that would do the dev's work twice. No proof → tell the dev what's missing; an `L1` without proof is opened as `L2`.
 
-8. **Confirm.** Show the dev the full body **and** the Status reasoning. Ask for approval or edits. Loop until approved. Never skip this, even when every check is unambiguous.
+9. **Confirm.** Show the dev the full body **and** the Status reasoning. Ask for approval or edits. Loop until approved. Never skip this, even when every check is unambiguous.
 
-9. **Submit.** On approval:
+10. **Submit.** On approval:
    - Push first if there is no upstream or unpushed commits: `git push -u origin HEAD`.
    - Write the body to a scratchpad file and pass `--body-file`, never `--body` — the body is multi-line markdown with backticks and checkboxes, and shell quoting will corrupt it.
    - Create mode: `gh pr create --base main --title <title> --body-file <file> --label <level>`. The label must go on **at creation**: that's the moment the Discord post picks who to ping.
@@ -79,11 +86,11 @@ CI will not catch a mistake. `pr-release-note-check.yml` only greps for *any* `-
    - Create mode, when there's a PBI: then update it with the `pbi` skill (`update.md`) — status `In Review`, tick what this PR covers, PR link in the note. Its own confirm step still applies.
    - Create mode, last: run the `to-learn` skill straight away — no need to ask. It saves the dev's to-learn list locally and never blocks the PR.
 
-10. **Reply with the PR URL**, plus the to-learn file path from the step above.
+11. **Reply with the PR URL**, plus the to-learn file path from the step above.
 
 
 ## Notes
 
 - Base is `main` and the PR is created ready, not draft. Both are overridable if the dev asks.
 - Do not add PBI links. Issues live in `Blotz-Org/Blotz-Task-App-Private` while this repo is `sol-wizard/Blotz-Task-App` — different orgs, so a bare `#123` does not link and `Fixes #123` can never auto-close.
-- Do not add assignees, reviewers, or labels unless asked — the one exception is the review-level label from step 7.
+- Do not add assignees, reviewers, or labels unless asked — the one exception is the review-level label from step 8.

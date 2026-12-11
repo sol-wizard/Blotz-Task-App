@@ -10,6 +10,7 @@ public class DeleteDeadlineTaskCommand
 {
     [Required]
     public int TaskId { get; set; }
+    public Guid UserId { get; set; }
 }
 
 public class DeleteDeadlineTaskCommandHandler (BlotzTaskDbContext db, ILogger<DeleteDeadlineTaskCommandHandler> logger)
@@ -20,7 +21,7 @@ public class DeleteDeadlineTaskCommandHandler (BlotzTaskDbContext db, ILogger<De
         
         var deadline = await db.TaskDeadlines
             .Include(x => x.TaskItem)
-            .FirstOrDefaultAsync(x => x.TaskItemId == command.TaskId, ct);
+            .FirstOrDefaultAsync(x => x.TaskItemId == command.TaskId && x.TaskItem.UserId == command.UserId, ct);
 
         if (deadline is null)
         {
