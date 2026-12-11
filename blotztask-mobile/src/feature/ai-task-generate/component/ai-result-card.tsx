@@ -11,9 +11,10 @@ type Props = {
   label?: LabelDTO;
   startTime?: string;
   endTime?: string;
+  isDeadline?: boolean;
 };
 
-export function AiResultCard({ text, label, startTime, endTime }: Props) {
+export function AiResultCard({ text, label, startTime, endTime, isDeadline }: Props) {
   const isTask = startTime !== undefined;
   const formatTime = isTask
     ? formatAiTaskCardTime({ startTime: startTime!, endTime: endTime! })
@@ -37,6 +38,11 @@ export function AiResultCard({ text, label, startTime, endTime }: Props) {
       )}
 
       <View className="flex-1 flex-row items-center ml-4">
+        {isTask && isDeadline && (
+          <View className="px-1 py-0.5 rounded bg-highlight items-center justify-center mr-2">
+            <Text className="text-white font-balooBold text-xs mt-0.5">DDL</Text>
+          </View>
+        )}
         <Text
           className="flex-1 text-lg font-baloo leading-5 py-2"
           style={{ color: theme.colors.onSurface }}

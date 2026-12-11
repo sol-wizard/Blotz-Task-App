@@ -7,4 +7,5 @@ export interface AiTaskDTO {
   startTime: string;
   endTime: string;
   label?: LabelDTO;
+  isDeadline: boolean;
 }

@@ -159,6 +159,17 @@ public static class QualityCheckRunner
                     Passed = actualHour >= min && actualHour <= max
                 });
             }
+
+            if (expectation.IsDeadline.HasValue)
+            {
+                caseResult.Checks.Add(new QualityCheckItem
+                {
+                    Field = $"task[{i}].isDeadline",
+                    Expected = expectation.IsDeadline.Value.ToString(),
+                    Actual = task.IsDeadline.ToString(),
+                    Passed = task.IsDeadline == expectation.IsDeadline.Value
+                });
+            }
         }
     }
 
