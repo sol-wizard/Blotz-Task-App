@@ -5,10 +5,6 @@ import * as Sentry from "@sentry/react-native";
 import i18n from "@/i18n";
 import { isSessionKeptError } from "@/shared/services/api/refresh-failure";
 
-function isNetworkError(error: unknown): boolean {
-  return isAxiosError(error) && !error.response;
-}
-
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => {
@@ -17,7 +13,7 @@ export const queryClient = new QueryClient({
       }
       if (query.meta?.silent) return;
 
-      if (__DEV__ && !isNetworkError(error)) console.error("[Query Error]", error);
+      if (__DEV__) console.error("[Query Error]", error);
       reportToSentry(error, "query");
 
       const msg = getErrorMessage(error);
@@ -35,7 +31,7 @@ export const queryClient = new QueryClient({
       }
       if (mutation.meta?.silent) return;
 
-      if (__DEV__ && !isNetworkError(error)) console.error("[Mutation Error]", error);
+      if (__DEV__) console.error("[Mutation Error]", error);
       reportToSentry(error, "mutation");
 
       const msg = getErrorMessage(error, mutation.meta);

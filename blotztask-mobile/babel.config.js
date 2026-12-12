@@ -10,5 +10,15 @@ module.exports = function (api) {
       ],
       "react-native-reanimated/plugin",
     ],
+    overrides: [
+      {
+        // LogBox's Pressable uses a style callback for the dark background behind its white text.
+        // CSS interop flattens that callback, so render this internal button with plain React JSX.
+        test: (filename) => /[/\\]react-native[/\\]Libraries[/\\]LogBox[/\\]UI[/\\]LogBoxButton\.js$/.test(filename ?? ""),
+        plugins: [
+          ["@babel/plugin-transform-react-jsx", { runtime: "automatic", importSource: "react" }],
+        ],
+      },
+    ],
   };
 };
