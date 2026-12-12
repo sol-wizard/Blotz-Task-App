@@ -1,7 +1,13 @@
 import { fetch } from "expo/fetch";
 import { router } from "expo-router";
 import { API_CONFIG } from "@/shared/services/api/config";
-import { clearTokens, forceRefreshAuthToken, getAuthToken } from "@/shared/services/api/token-manager";
+import { resolveRefreshFailure } from "@/shared/services/api/refresh-failure-overrides";
+import {
+  clearTokens,
+  forceRefreshAuthToken,
+  getAuthToken,
+  reportRefreshFailure,
+} from "@/shared/services/api/token-manager";
 import { queryClient } from "@/shared/util/queryClient";
 import { AUTH_QUERY_KEY } from "@/shared/hooks/useAuth";
 import { ConversationSnapshotDto } from "../models/ai-coach-dto";
@@ -50,7 +56,18 @@ export async function streamCoachMessage(
     let response = await request(await getAuthToken());
     if (response.status === 401) {
       await response.body?.cancel();
-      const token = await forceRefreshAuthToken();
+      // Same rule as the API client: only a refresh token Auth0 rejected ends the session.
+      // A refresh that failed for a network or server reason keeps it and fails this send.
+      let token: string | null = null;
+      try {
+        token = await forceRefreshAuthToken();
+      } catch (error) {
+        const failure = resolveRefreshFailure(error);
+        if (failure.action === "keep") {
+          reportRefreshFailure(failure, "retry_401").catch(() => {});
+          throw error;
+        }
+      }
       if (token) response = await request(token);
       if (!token || response.status === 401) {
         await clearTokens();
