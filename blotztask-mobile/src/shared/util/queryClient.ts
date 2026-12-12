@@ -1,5 +1,5 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
-import { isAxiosError } from "axios";
+import { AxiosError, isAxiosError } from "axios";
 import Toast from "react-native-toast-message";
 import * as Sentry from "@sentry/react-native";
 import i18n from "@/i18n";
@@ -71,8 +71,38 @@ export const queryClient = new QueryClient({
 // again here would add one event per failed request.
 function reportToSentry(error: unknown, source: "query" | "mutation") {
   if (isSessionKeptError(error)) return;
+  if (isAxiosError(error) && !error.response) {
+    reportApiUnreachable(error, source);
+    return;
+  }
   Sentry.captureException(error, { tags: { source } });
 }
+
+/**
+ * No response means the phone never reached the API: offline, a weak or filtered network,
+ * DNS, or a request cut off when the app went to the background. Sent as one exception per
+ * failed request, it was the top Sentry issue ("Network Error") while pointing at no code.
+ * One message per endpoint and window still shows an endpoint that stops answering, and
+ * `error_code` tells a timeout (`ECONNABORTED`) from a connection that failed (`ERR_NETWORK`).
+ */
+const UNREACHABLE_REPORT_WINDOW_MS = 5 * 60 * 1000;
+const lastUnreachableReportAt = new Map<string, number>();
+
+/* eslint-disable camelcase */
+function reportApiUnreachable(error: AxiosError, source: "query" | "mutation") {
+  const path = (error.config?.url ?? "unknown").split("?")[0].replace(/\/\d+/g, "/:param");
+  const endpoint = `${error.config?.method?.toUpperCase() ?? "UNKNOWN"} ${path}`;
+  const now = Date.now();
+  if (now - (lastUnreachableReportAt.get(endpoint) ?? 0) < UNREACHABLE_REPORT_WINDOW_MS) return;
+  lastUnreachableReportAt.set(endpoint, now);
+
+  Sentry.captureMessage("api_unreachable", {
+    level: "warning",
+    tags: { endpoint, error_code: error.code ?? "unknown", source },
+    extra: { message: error.message, timeout_ms: error.config?.timeout },
+  });
+}
+/* eslint-enable camelcase */
 
 function getErrorMessage(error: unknown, meta?: Record<string, unknown>): string {
   if (isAxiosError(error)) {
