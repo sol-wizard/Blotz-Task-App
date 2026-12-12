@@ -90,7 +90,13 @@ const lastUnreachableReportAt = new Map<string, number>();
 
 /* eslint-disable camelcase */
 function reportApiUnreachable(error: AxiosError, source: "query" | "mutation") {
-  const path = (error.config?.url ?? "unknown").split("?")[0].replace(/\/\d+/g, "/:param");
+  // Numeric ids and GUIDs (AI coach conversations) become `:param`, so one endpoint is one window.
+  const path = (error.config?.url ?? "unknown")
+    .split("?")[0]
+    .replace(
+      /\/(\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?=\/|$)/gi,
+      "/:param",
+    );
   const endpoint = `${error.config?.method?.toUpperCase() ?? "UNKNOWN"} ${path}`;
   const now = Date.now();
   if (now - (lastUnreachableReportAt.get(endpoint) ?? 0) < UNREACHABLE_REPORT_WINDOW_MS) return;
