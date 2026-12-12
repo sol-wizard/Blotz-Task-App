@@ -35,7 +35,9 @@ Sentry.init({
   sendDefaultPii: true,
   enableNative: true,
   tracesSampleRate: 0.4,
-  replaysOnErrorSampleRate: 1,
+  // The free plan has 50 replays a month, so keep them for errors in the live app.
+  replaysSessionSampleRate: 0,
+  replaysOnErrorSampleRate: process.env.EXPO_PUBLIC_APP_ENV === "production" ? 1 : 0,
   enableAutoSessionTracking: true,
   integrations: [Sentry.mobileReplayIntegration(), Sentry.feedbackIntegration()],
 });
