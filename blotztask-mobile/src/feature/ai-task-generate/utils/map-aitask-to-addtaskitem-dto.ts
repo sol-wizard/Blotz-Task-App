@@ -16,7 +16,7 @@ export function convertAiTaskToTaskUpsertDTO(task: AiTaskDTO): TaskUpsertDTO {
       labelId: task.label?.labelId,
       timeType: TaskTimeType.Single,
       notificationId: null,
-      isDeadline: false,
+      isDeadline: task.isDeadline,
     };
   }
   const timeType = task.startTime === task.endTime ? TaskTimeType.Single : TaskTimeType.Range;
@@ -28,6 +28,6 @@ export function convertAiTaskToTaskUpsertDTO(task: AiTaskDTO): TaskUpsertDTO {
     labelId: task.label?.labelId,
     timeType,
     notificationId: null,
-    isDeadline: false,
+    isDeadline: task.isDeadline,
   };
 }
