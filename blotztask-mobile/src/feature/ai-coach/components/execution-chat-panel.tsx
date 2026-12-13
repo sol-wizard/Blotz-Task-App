@@ -40,6 +40,7 @@ import { ReviewItemCard } from "./review-item-card";
 import { DraftEditModal } from "./draft-edit-modal";
 import { ReviewNoteEditor } from "./review-note-editor";
 import { VoiceRecordingBar } from "./voice-recording-bar";
+import { VoiceTooQuietHint } from "@/shared/components/VoiceTooQuietHint";
 import { CoachComposer } from "./coach-composer";
 import { useQueryClient } from "@tanstack/react-query";
 import { CoachHeader } from "./coach-header";
@@ -770,8 +771,11 @@ export function ExecutionChatPanel() {
           <AllowanceBlockedCard allowance={allowance}
             onCreateManually={() => router.push("/task-create")} />
         ) : voiceBusy ? (
-          <VoiceRecordingBar sending={voice.phase === "sending"} elapsedMs={voice.elapsedMs}
-            onCancel={() => void voice.cancel()} onSend={() => void voice.stopAndSend()} />
+          <>
+            <VoiceTooQuietHint visible={voice.isTooQuiet} message={t("chat.tooQuietHint")} />
+            <VoiceRecordingBar sending={voice.phase === "sending"} elapsedMs={voice.elapsedMs}
+              onCancel={() => void voice.cancel()} onSend={() => void voice.stopAndSend()} />
+          </>
         ) : (
           <CoachComposer value={input} onChangeText={setInput} editable={snapshot !== null} canSend={canSend}
             onSend={() => void handleSend()} onStartVoice={voice.start} />

@@ -32,6 +32,7 @@ import { HoldToTalkPill } from "../component/hold-to-talk-pill";
 import { MicPermissionHint } from "../component/mic-permission-hint";
 import { useAiTaskGenerator } from "../hooks/useAiTaskGenerator";
 import { useVoiceRecorder, VoiceRecordingFailure } from "../hooks/useVoiceRecorder";
+import { VoiceTooQuietHint } from "@/shared/components/VoiceTooQuietHint";
 import { useMicPermission } from "../hooks/useMicPermission";
 import { AI_SHEET_SOURCE, type AiSheetSource } from "../models/ai-sheet-source";
 import { useAllLabels } from "@/shared/hooks/useAllLabels";
@@ -131,7 +132,7 @@ export default function AiTaskSheetScreen() {
     setIsAiGenerating,
   });
   const { labels } = useAllLabels();
-  const { isRecording, startListening, stopAndUpload, cancelListening } = useVoiceRecorder(
+  const { isRecording, isTooQuiet, startListening, stopAndUpload, cancelListening } = useVoiceRecorder(
     submitAudioForTranscription,
     trackVoiceFailure,
   );
@@ -430,6 +431,12 @@ export default function AiTaskSheetScreen() {
                   onOpenSettings={openSettings}
                 />
               )}
+
+              <VoiceTooQuietHint
+                visible={isTooQuiet}
+                message={t("errors.tooQuietHint")}
+                variant="onDark"
+              />
 
               <View
                 className="w-full flex-row items-center px-6 gap-4"
