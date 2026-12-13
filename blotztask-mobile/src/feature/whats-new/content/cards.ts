@@ -1,5 +1,6 @@
 import React from "react";
 import Avatar2 from "../../../../assets/avatars/avatar2.svg";
+import Avatar4 from "../../../../assets/avatars/avatar4.svg";
 import Avatar9 from "../../../../assets/avatars/avatar9.svg";
 
 export const WHATS_NEW_VERSION = "2026-12";
@@ -50,10 +51,16 @@ export const WHATS_NEW_CARDS: WhatsNewCard[] = [
   },
   {
     type: "screenshot",
-    imageZh: require("../../../../assets/images-png/whatsnew/whatsnew-add-review-zh.png"),
-    imageEn: require("../../../../assets/images-png/whatsnew/whatsnew-add-review-en.png"),
-    titleKey: "add-review.title",
-    bodyKey: "add-review.body",
+    imageZh: require("../../../../assets/images-png/whatsnew/whatsnew-floating-add-zh.png"),
+    imageEn: require("../../../../assets/images-png/whatsnew/whatsnew-floating-add-en.png"),
+    titleKey: "floating-add.title",
+    bodyKey: "floating-add.body",
+  },
+  {
+    type: "avatar",
+    Avatar: Avatar4,
+    titleKey: "breakdown.title",
+    bodyKey: "breakdown.body",
   },
   {
     type: "screenshot",
@@ -61,12 +68,5 @@ export const WHATS_NEW_CARDS: WhatsNewCard[] = [
     imageEn: require("../../../../assets/images-png/whatsnew/whatsnew-feedback-en.png"),
     titleKey: "feedback.title",
     bodyKey: "feedback.body",
-  },
-  {
-    type: "screenshot",
-    imageZh: require("../../../../assets/images-png/whatsnew/whatsnew-widget-zh.png"),
-    imageEn: require("../../../../assets/images-png/whatsnew/whatsnew-widget-en.png"),
-    titleKey: "widget.title",
-    bodyKey: "widget.body",
   },
 ];
