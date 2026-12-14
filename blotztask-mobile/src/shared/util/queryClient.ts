@@ -66,10 +66,6 @@ export const queryClient = new QueryClient({
   },
 });
 
-// The phone itself is offline, so 「反馈」 is left out (it could not be sent either). Only a request
-// that got no response can be an offline failure; the device's own network state then tells it apart
-// from a server that is down, where the user still has a real problem to report.
-// `isInternetReachable` is null until the first check finishes, which counts as online.
 async function isDeviceOffline(error: unknown): Promise<boolean> {
   if (!isAxiosError(error) || error.response) return false;
   const state = await NetInfo.fetch();

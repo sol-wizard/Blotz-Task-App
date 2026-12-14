@@ -44,8 +44,8 @@ function ErrorToast({ text1, props, onPress }: ToastConfigParams<ErrorToastProps
     let screenshot: FeedbackImage | null = null;
     try {
       screenshot = await captureCurrentPage();
-    } catch (error) {
-      if (__DEV__) console.warn("[Feedback] Screen capture failed.", error);
+    } catch {
+      // Open the screen without a screenshot.
     }
     Toast.hide();
     router.push({
