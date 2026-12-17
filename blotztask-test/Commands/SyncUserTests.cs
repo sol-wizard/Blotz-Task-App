@@ -172,7 +172,11 @@ public class SyncUserTests : IClassFixture<DatabaseFixture>
             created_at = "2026-06-01T09:00:00.000Z"
         });
         var firstSync = await _handler.Handle(command, CancellationToken.None);
-        var firstLoginAt = (await _context.AppUsers.AsNoTracking().SingleAsync(u => u.Id == firstSync.Id)).LoginAt;
+        // Move the first login into the past, so a missing update can't hide behind "same time".
+        var oldLoginAt = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var firstUser = await _context.AppUsers.SingleAsync(u => u.Id == firstSync.Id);
+        firstUser.LoginAt = oldLoginAt;
+        await _context.SaveChangesAsync();
         var taskCountAfterFirst = await _context.TaskItems.CountAsync(t => t.UserId == firstSync.Id);
         var noteCountAfterFirst = await _context.Notes.CountAsync(n => n.UserId == firstSync.Id);
 
@@ -186,7 +190,7 @@ public class SyncUserTests : IClassFixture<DatabaseFixture>
         userCount.Should().Be(1,
             because: "a returning user must not be created twice");
         var user = await _context.AppUsers.AsNoTracking().SingleAsync(u => u.Id == firstSync.Id);
-        user.LoginAt.Should().BeOnOrAfter(firstLoginAt!.Value,
+        user.LoginAt.Should().BeAfter(oldLoginAt,
             because: "every sign-in updates the last login time");
 
         (await _context.UserPreferences.CountAsync(p => p.UserId == firstSync.Id)).Should().Be(1,
