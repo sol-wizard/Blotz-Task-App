@@ -4,15 +4,13 @@ import {
   Text,
   Pressable,
   ScrollView,
-  KeyboardAvoidingView,
-  Platform,
   Keyboard,
   TextInput,
   type NativeSyntheticEvent,
   type TextInputSelectionChangeEventData,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useKeyboardState } from "react-native-keyboard-controller";
+import { useKeyboardState, KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useForm, useWatch } from "react-hook-form";
 import { Image } from "expo-image";
@@ -211,10 +209,7 @@ export default function SettingsFeedbackScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-background"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoidingView className="flex-1 bg-background" behavior="padding">
       <SafeAreaView className="flex-1" edges={["top"]}>
         <View className="flex-row items-center px-5 py-4">
           <Pressable onPress={() => router.back()} className="mr-4">
