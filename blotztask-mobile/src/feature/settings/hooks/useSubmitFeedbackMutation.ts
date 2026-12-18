@@ -7,13 +7,13 @@ export function useSubmitFeedbackMutation() {
     mutationKey: ["submitFeedback"],
     mutationFn: ({
       text,
-      image,
+      images,
       errorEventId,
     }: {
       text: string;
-      image: FeedbackImage | null;
+      images: FeedbackImage[];
       errorEventId: string | null;
-    }) => submitFeedback(text, image, errorEventId),
+    }) => submitFeedback(text, images, errorEventId),
     meta: {
       errorMap: {
         429: "errors.feedbackRateLimited",
