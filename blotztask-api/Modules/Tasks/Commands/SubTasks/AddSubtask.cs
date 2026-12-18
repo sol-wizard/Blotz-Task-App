@@ -11,16 +11,16 @@ public class AddSubtaskCommand
     [Required(ErrorMessage = "Parent task ID is required")]
     public int ParentTaskId { get; set; }
     [Required(ErrorMessage = "Title is required")]
-    public string Title { get; set; }
+    public string Title { get; set; } = string.Empty;
     public TimeSpan? Duration { get; set; }
-    
+
     [Required(ErrorMessage = "Order is required.")]
     [Range(1, int.MaxValue, ErrorMessage = "Order must be greater than 0.")]
     public int Order { get; set; }
 }
 
 public class AddSubtaskCommandHandler(
-    BlotzTaskDbContext db, 
+    BlotzTaskDbContext db,
     ILogger<AddSubtaskCommandHandler> logger
     )
 {
@@ -31,7 +31,7 @@ public class AddSubtaskCommandHandler(
         var parentTaskExists = await db.TaskItems.AnyAsync(t => t.Id == command.ParentTaskId && t.UserId == userId, ct);
         if (!parentTaskExists)
         {
-            logger.LogWarning("Parent task {TaskId} not found",  command.ParentTaskId);
+            logger.LogWarning("Parent task {TaskId} not found", command.ParentTaskId);
             throw new NotFoundException($"Task {command.ParentTaskId} not found");
         }
         var subtask = new Subtask
@@ -44,10 +44,10 @@ public class AddSubtaskCommandHandler(
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
-        
+
         db.Subtasks.Add(subtask);
         await db.SaveChangesAsync(ct);
-        
+
         logger.LogInformation("Subtask {SubtaskId} added", subtask.Id);
         return subtask.Id;
 
