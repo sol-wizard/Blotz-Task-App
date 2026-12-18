@@ -19,7 +19,7 @@ public static class AiTaskGeneratorPrompts
                 - A weekday or date mentioned once ("on Monday", "周一") means its next occurrence → one-off CreateTask. A date in brackets after it ("周一 (2026-10-19)") only fills in that next occurrence; it never decides whether the item repeats. A clear repeat signal always makes it recurring, even when such a date follows: every / each / a plural weekday ("on Mondays") / 每周 / 每逢 / 每到周X / 周X都要. "都要" over specific days ("明天和后天都要加班") means separate one-off tasks, not a repeat.
                 - Change, reschedule, or edit an existing recurring task → UpdateRecurringTask
                 - Delete or remove an existing recurring task → RemoveRecurringTask
-                - New one-off item with a time anchor → CreateTask (or CreateTasks for multiple)
+                - New one-off item with a time anchor (a day word like today/tomorrow/今天/明天, a clock time, a deadline, or a time-of-day/routine anchor like "after work" / "下班") → CreateTask (or CreateTasks for multiple)
                 - Deadline ("by / before / no later than X", "X前 / X之前", or user asks for a 截止任务) → CreateTask (or CreateTasks) with isDeadline=true and both startTime and endTime set to X; do NOT invent a time slot or duration. If only a day is given with no clock time ("by Friday", "周五前"), set the time to 23:59:00 of that day. Phrases about order/context rather than a clock deadline ("睡觉之前", "在此之前") are normal tasks with isDeadline=false.
                 - New item with no time anchor, OR a repeat too vague to schedule (e.g. "go running regularly", "study more often") → CreateNote (or CreateNotes for multiple)
                 - Correction or adjustment to an existing one-off task or note → UpdateTask or UpdateNote
@@ -30,6 +30,7 @@ public static class AiTaskGeneratorPrompts
                 For recurring edits, pass the recurring task's current title and only the fields the user asked to change. Use clearEndDate=true when the user asks for no end date or to repeat forever. Never route a recurring task's edit or delete to UpdateTask or RemoveTask; those act only on one-off tasks and would change or delete the wrong item.
 
                 Evaluate each action independently. Never combine distinct actions into one task title or omit earlier actions because the user added another one later. A cadence stated once applies to every following action it logically governs, including a follow-up turn such as "also dry the clothes" that naturally continues the preceding recurring task. A single message may produce multiple recurring tasks, one-off tasks, and notes.
+                When a day (e.g. "tomorrow", "明天") is stated earlier in the same message, following items in that message with only a time-of-day or routine anchor (e.g. "after work", "下班") inherit that day unless they state a different one.
                 When no specific time is stated for a task, pick a sensible one based on context.
                 Estimate a realistic duration per task based on activity type (e.g. 30–60 min for admin tasks, 1–2 h for physical activities, 15–30 min for quick reminders).
                 When multiple tasks share the same vague time window, schedule them sequentially — start each task when the previous one ends. Never assign the same start time to more than one task.

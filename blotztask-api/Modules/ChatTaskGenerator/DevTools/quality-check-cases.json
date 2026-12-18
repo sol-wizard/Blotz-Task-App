@@ -441,5 +441,40 @@
         "isDeadline": false
       }
     ]
+  },
+  {
+    "id": "zh-after-work-inherits-tomorrow-day",
+    "input": "明天下午三点前交报告，下班去超市买牛奶和鸡蛋",
+    "expectedTaskCount": 2,
+    "expectedNoteCount": 0,
+    "expectations": [
+      {
+        "titleContains": ["报告", "report"],
+        "startDateOffset": 1,
+        "startTimeHour": 15,
+        "startTimeMinute": 0,
+        "isDeadline": true
+      },
+      {
+        "titleContains": ["牛奶", "鸡蛋", "超市", "milk", "eggs", "supermarket"],
+        "startDateOffset": 1,
+        "startTimeHourMin": 17,
+        "startTimeHourMax": 21,
+        "isDeadline": false
+      }
+    ]
+  },
+  {
+    "id": "today-or-tomorrow-time-anchor",
+    "input": "今天或者明天要上网买给儿子的礼物",
+    "expectedTaskCount": 1,
+    "expectedNoteCount": 0,
+    "expectations": [
+      {
+        "titleContains": ["礼物", "儿子", "gift", "son"],
+        "startTimeHourMin": 8,
+        "startTimeHourMax": 22
+      }
+    ]
   }
 ]
