@@ -26,6 +26,7 @@ import { FormTextInput } from "@/shared/components/form-text-input";
 import { HoldToTalkPill } from "@/feature/ai-task-generate/component/hold-to-talk-pill";
 import { MicPermissionHint } from "@/feature/ai-task-generate/component/mic-permission-hint";
 import { useVoiceRecorder } from "@/feature/ai-task-generate/hooks/useVoiceRecorder";
+import { VoiceTooQuietHint } from "@/shared/components/VoiceTooQuietHint";
 import { useMicPermission } from "@/feature/ai-task-generate/hooks/useMicPermission";
 import { useSubmitFeedbackMutation } from "../hooks/useSubmitFeedbackMutation";
 import { useTranscribeFeedbackMutation } from "../hooks/useTranscribeFeedbackMutation";
@@ -85,7 +86,7 @@ export default function SettingsFeedbackScreen({
   const { isVisible: isKeyboardVisible } = useKeyboardState();
   const { transcribeFeedback, isTranscribing } = useTranscribeFeedbackMutation();
 
-  const { isRecording, startListening, stopAndUpload, cancelListening } =
+  const { isRecording, isTooQuiet, startListening, stopAndUpload, cancelListening } =
     useVoiceRecorder(addSpokenText);
   const { isMicUsable, isMicRefused, needsSettings, requestMic, openSettings } = useMicPermission();
   // A blocked mic shows no system prompt, so the hint states the reason for a moment instead.
@@ -336,6 +337,11 @@ export default function SettingsFeedbackScreen({
             onOpenSettings={openSettings}
           />
         )}
+
+        <VoiceTooQuietHint
+          visible={isTooQuiet}
+          message={t("errors.tooQuietHint", { ns: "aiTaskGenerate" })}
+        />
 
         {/* Under Settings the tab bar covers the home indicator; the modal pads it via SafeAreaView. */}
         <View className="flex-row items-center gap-3 px-5 py-3">

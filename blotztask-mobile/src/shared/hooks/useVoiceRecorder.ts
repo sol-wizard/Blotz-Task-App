@@ -56,7 +56,7 @@ export function useVoiceRecorder(
 ) {
   const recorder = useAudioRecorder(VOICE_RECORDING_OPTIONS);
   const { isRecording } = useAudioRecorderState(recorder);
-  const meter = usePeakLevelMeter(recorder);
+  const meter = usePeakLevelMeter(recorder, SPEECH_LEVEL_DBFS);
 
   // Release handlers wait on this so they never race ahead of async recorder setup.
   const startPromiseRef = useRef<Promise<void> | null>(null);
@@ -206,6 +206,7 @@ export function useVoiceRecorder(
 
   return {
     isRecording,
+    isTooQuiet: meter.isTooQuiet,
     startListening,
     stopAndUpload,
     cancelListening,

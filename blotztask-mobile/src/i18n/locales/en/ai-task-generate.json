@@ -22,7 +22,8 @@
   "errors": {
     "default": "Oops something went over my head. Please try again.",
     "transcriptionFailed": "Could not understand the audio. Please try again.",
-    "emptyAudio": "Voice not detected, please try again.",
+    "emptyAudio": "Didn't catch that. Move closer and speak a bit louder.",
+    "tooQuietHint": "No sound yet — speak closer to the mic",
     "tokenLimited": "You've hit the usage limit. Please try again later.",
     "contentFilter": "Your message was flagged. Please rephrase and try again.",
     "canceled": "The request was canceled.",
