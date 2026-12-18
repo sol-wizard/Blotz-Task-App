@@ -6,11 +6,11 @@ import { createQuietLevelTracker } from "./quietLevelTracker";
 const POLL_MS = 100;
 
 /** Loudest and current metering value (dBFS) during a take, plus whether the mic has stayed too quiet. */
-export function usePeakLevelMeter(recorder: AudioRecorder, thresholdDbfs = -45, minLevelDbfs = -50) {
+export function usePeakLevelMeter(recorder: AudioRecorder, thresholdDbfs = -45) {
   const peakRef = useRef(Number.NEGATIVE_INFINITY);
   const currentRef = useRef(Number.NEGATIVE_INFINITY);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const trackerRef = useRef(createQuietLevelTracker(thresholdDbfs, minLevelDbfs));
+  const trackerRef = useRef(createQuietLevelTracker(thresholdDbfs));
   const [isTooQuiet, setIsTooQuiet] = useState(false);
 
   const stop = () => {
@@ -26,7 +26,7 @@ export function usePeakLevelMeter(recorder: AudioRecorder, thresholdDbfs = -45, 
   const start = () => {
     stop();
     peakRef.current = Number.NEGATIVE_INFINITY;
-    trackerRef.current = createQuietLevelTracker(thresholdDbfs, minLevelDbfs);
+    trackerRef.current = createQuietLevelTracker(thresholdDbfs);
     intervalRef.current = setInterval(() => {
       const status = recorder.getStatus();
       // iOS meters 0 dB while idle; only trust a live take.

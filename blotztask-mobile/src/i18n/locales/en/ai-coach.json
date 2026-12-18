@@ -54,7 +54,7 @@
     "transcribeFailed": "Couldn't catch that, try again",
     "recordingFailed": "Could not start recording. Please try again.",
     "emptyAudio": "Didn't catch that. Move closer and speak a bit louder.",
-    "tooQuietHint": "Move closer / speak louder",
+    "tooQuietHint": "No sound yet — speak closer to the mic",
     "micPermissionTitle": "Microphone access",
     "micPermissionBlocked": "Allow microphone access in Settings to use voice input.",
     "micPermissionRequired": "Microphone access is needed for voice input.",
