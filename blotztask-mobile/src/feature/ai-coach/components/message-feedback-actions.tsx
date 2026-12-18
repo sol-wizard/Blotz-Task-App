@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import Ionicons from "@react-native-vector-icons/ionicons/static";
 import Toast from "react-native-toast-message";
 import { useTranslation } from "react-i18next";
@@ -106,7 +107,7 @@ export function MessageFeedbackActions({ text, feedback, busy, onRate, onSaveDet
 
       <Modal visible={open && rateable} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <KeyboardAvoidingView className="flex-1 justify-end bg-black/40"
-          behavior={Platform.OS === "ios" ? "padding" : undefined}>
+          behavior="padding">
           <View className="bg-white rounded-t-3xl p-5 pb-8">
             <Text className="font-balooBold text-lg text-secondary mb-3">{t("feedback.title")}</Text>
             <View className="flex-row flex-wrap gap-2 mb-3">

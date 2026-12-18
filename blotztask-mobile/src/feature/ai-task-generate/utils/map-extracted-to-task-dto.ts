@@ -33,5 +33,6 @@ export function mapExtractedTaskDTOToAiTaskDTO(
     startTime: stripOffset(extractedTask.start_time),
     endTime: stripOffset(extractedTask.end_time),
     label,
+    isDeadline: extractedTask.is_deadline ?? false,
   };
 }

@@ -23,6 +23,7 @@ export interface ExtractedTaskDTO {
   start_time: string;
   end_time: string;
   task_label: string;
+  is_deadline?: boolean;
 }
 
 // The recurring draft streamed on ReceiveRecurringTaskExtracted; snake_case fields mirror the
