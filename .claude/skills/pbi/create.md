@@ -111,7 +111,7 @@ Pick the one that fits the task. POC (🔍) takes priority when the work is an i
 2. Validate the solution online (see above), then show the user the draft with its sources and wait for explicit confirmation. Unconfirmed direction or unconfirmed solution = don't create; clarify, or offer the POC conversion.
 3. Decide whether staging verification applies (ask if unclear), then confirm the review level (`L1`–`L4`), the priority (`P1`–`P3`), other labels, and estimate.
 4. Title = the PBI title.
-5. Body in this order, keeping the user's wording. **Keep it short and concise** — write the minimum a dev needs to pick this up, favour tight bullets over prose, and cut any sentence that doesn't change what someone would do:
+5. Body in this order, keeping the user's wording. **Keep it short and concise** — write the minimum a dev needs to pick this up, favour tight bullets over prose, and cut any sentence that doesn't change what someone would do. How to check: every fact appears once; `## Description` doesn't repeat what `## 为什么做` or `## Suggested Solution` already says:
    - `## 为什么做` — **first, and in Chinese** (the rest of the body stays in English). Anyone on the team, technical or not, should get it in 10 seconds:
      - **One problem:** three bullets — `**问题：**`, `**原因：**`, `**改成：**`.
      - **Several problems:** never chain them with semicolons inside the three bullets. Number them; each gets a short bold name, then its own 问题 / 原因 / 改成 lines underneath.

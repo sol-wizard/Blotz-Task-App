@@ -225,7 +225,8 @@ public class AiQualityCheckService(
                     Description = t.Description,
                     StartTime = t.StartTime,
                     EndTime = t.EndTime,
-                    LabelName = t.LabelName.ToString()
+                    LabelName = t.LabelName.ToString(),
+                    IsDeadline = t.IsDeadline
                 })
                 .ToList();
 

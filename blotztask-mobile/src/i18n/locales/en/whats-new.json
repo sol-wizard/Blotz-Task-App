@@ -16,16 +16,16 @@
     "title": "Your Coach Remembers What Matters",
     "body": "Tell it about your habits once and it keeps them in mind next time. To turn this off, go to Settings → AI Memory."
   },
-  "add-review": {
-    "title": "Add Has Moved to the Top Right",
-    "body": "Tap + at the top right of Home to add a task. Its old spot is now Review, with a red dot when a new letter arrives."
+  "floating-add": {
+    "title": "Put + Where Your Thumb Is",
+    "body": "The + for new tasks floats at the bottom right of Home. Drag it anywhere and it stays put. Its old spot in the tab bar is now Review, with a red dot when a new letter arrives."
+  },
+  "breakdown": {
+    "title": "Break It Down, Then Walk Away",
+    "body": "Start a breakdown and go do something else. We'll let you know when your subtasks are ready."
   },
   "feedback": {
     "title": "Say Your Feedback Out Loud",
-    "body": "In Settings → Share Feedback, hold to talk instead of typing. We read every message."
-  },
-  "widget": {
-    "title": "Today's Tasks, Right on Your Home Screen",
-    "body": "Add the home-screen widget to see today's date and how many tasks you have at a glance. Chinese task names no longer get cut off."
+    "body": "In Settings → Share Feedback, hold to talk instead of typing. Took a screenshot? Tap “Report this page” to send it with your feedback."
   }
 }
