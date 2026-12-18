@@ -17,6 +17,8 @@ import { usePeakLevelMeter } from "./usePeakLevelMeter";
 // Android (Xiaomi, 16 kHz mono): quiet room -34..-37, quiet speech ~-28..-29, speech -11..-13 → -32
 // (more headroom than -30 so soft speech on other phones is less likely to be dropped).
 const SPEECH_LEVEL_DBFS = Platform.OS === "android" ? -32 : -45;
+// Below this level is treated as room silence so silent pauses don't trigger the "speak louder" hint.
+const ROOM_NOISE_FLOOR_DBFS = Platform.OS === "android" ? -34 : -50;
 
 const VOICE_RECORDING_OPTIONS: RecordingOptions = {
   extension: ".m4a",
@@ -56,7 +58,7 @@ export function useVoiceRecorder(
 ) {
   const recorder = useAudioRecorder(VOICE_RECORDING_OPTIONS);
   const { isRecording } = useAudioRecorderState(recorder);
-  const meter = usePeakLevelMeter(recorder, SPEECH_LEVEL_DBFS);
+  const meter = usePeakLevelMeter(recorder, SPEECH_LEVEL_DBFS, ROOM_NOISE_FLOOR_DBFS);
 
   // Release handlers wait on this so they never race ahead of async recorder setup.
   const startPromiseRef = useRef<Promise<void> | null>(null);

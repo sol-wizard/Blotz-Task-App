@@ -8,18 +8,20 @@ export type QuietLevelTracker = {
 };
 
 /**
- * Tracks whether voice input has stayed below `thresholdDbfs` continuously for `holdMs`.
- * Resets as soon as a sample reaches `thresholdDbfs`.
+ * Tracks whether voice input stays in the "too quiet" band (`[minLevelDbfs, thresholdDbfs)`)
+ * continuously for `holdMs`. Pure silence (`< minLevelDbfs`) and normal speech (`>= thresholdDbfs`)
+ * both reset the timer.
  */
 export function createQuietLevelTracker(
   thresholdDbfs: number,
+  minLevelDbfs: number,
   holdMs = TOO_QUIET_HOLD_MS,
 ): QuietLevelTracker {
   let quietSinceMs: number | null = null;
 
   return {
     sample(levelDbfs: number, nowMs: number) {
-      if (levelDbfs >= thresholdDbfs) {
+      if (levelDbfs < minLevelDbfs || levelDbfs >= thresholdDbfs) {
         quietSinceMs = null;
         return false;
       }
