@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using BlotzTask.Extension.Options;
 using BlotzTask.Modules.Feedback.Commands;
 using BlotzTask.Shared.Lark;
@@ -171,7 +172,7 @@ public class SubmitFeedbackTests
         var act = () => handler.Handle(command);
 
         // Assert
-        await act.Should().ThrowAsync<ArgumentException>(because: "a feedback holds at most 3 pictures");
+        await act.Should().ThrowAsync<ValidationException>(because: "a feedback holds at most 3 pictures");
         _bitableClient.UploadedFileNames.Should().BeEmpty(
             because: "a refused feedback must not leave stray uploads in Lark");
         _bitableClient.Fields.Should().BeNull(because: "no row is written for a refused feedback");

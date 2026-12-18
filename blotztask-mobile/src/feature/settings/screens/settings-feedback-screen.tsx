@@ -35,6 +35,7 @@ import { compressFeedbackImage } from "../util/compress-feedback-image";
 import { FeedbackImage } from "../modals/feedback-image";
 import { analytics } from "@/shared/services/analytics";
 import { SCREEN_NAMES } from "@/shared/constants/posthog-events";
+import { theme } from "@/shared/constants/theme";
 
 const MAX_TEXT_LENGTH = 500;
 // The backend takes at most 3 pictures per feedback; the screenshot-card picture counts as one.
@@ -324,7 +325,11 @@ export default function SettingsFeedbackScreen({
                       hitSlop={10}
                       className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-secondary items-center justify-center"
                     >
-                      <MaterialCommunityIcons name="close" size={14} color="#FFFFFF" />
+                      <MaterialCommunityIcons
+                        name="close"
+                        size={14}
+                        color={theme.colors.background}
+                      />
                     </Pressable>
                   </View>
                 ))}
@@ -338,9 +343,13 @@ export default function SettingsFeedbackScreen({
                     className="rounded-lg border border-dashed border-secondary/40 items-center justify-center"
                   >
                     {isProcessingImage ? (
-                      <ActivityIndicator color="#444964" />
+                      <ActivityIndicator color={theme.colors.onSurface} />
                     ) : (
-                      <MaterialCommunityIcons name="plus" size={24} color="#444964" />
+                      <MaterialCommunityIcons
+                        name="plus"
+                        size={24}
+                        color={theme.colors.onSurface}
+                      />
                     )}
                   </Pressable>
                 )}

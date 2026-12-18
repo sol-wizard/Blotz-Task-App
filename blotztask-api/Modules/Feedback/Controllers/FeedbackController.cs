@@ -19,7 +19,7 @@ public class FeedbackController(
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> Submit(
         [FromForm][MaxLength(500)] string text,
-        // Older apps send one picture as `image`. Remove after force update to the first app version that sends `images`.
+        // Older apps send one picture as `image`. Remove after force update to the first app version after 2.0.1 (the first that sends `images`).
         [FromForm] IFormFile? image,
         // Up to SubmitFeedbackCommandHandler.MaxImages pictures, one `images` part each.
         [FromForm] List<IFormFile>? images,

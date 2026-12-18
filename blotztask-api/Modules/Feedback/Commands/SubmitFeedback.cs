@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using BlotzTask.Extension.Options;
 using BlotzTask.Shared.Lark;
 using Microsoft.Extensions.Options;
@@ -33,7 +34,7 @@ public class SubmitFeedbackCommandHandler(
         var submitTime = DateTimeOffset.UtcNow;
 
         if (command.Images.Count > MaxImages)
-            throw new ArgumentException($"At most {MaxImages} images can be attached.");
+            throw new ValidationException($"At most {MaxImages} images can be attached.");
 
         // Check them all before uploading any, so a bad one doesn't leave orphan uploads in Lark.
         foreach (var image in command.Images)
