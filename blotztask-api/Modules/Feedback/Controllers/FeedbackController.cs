@@ -37,8 +37,7 @@ public class FeedbackController(
         if (!HttpContext.Items.TryGetValue("UserId", out var userIdObj) || userIdObj is not Guid userId)
             return Unauthorized();
 
-        // Both fields count toward the limit, so nothing an app sends is dropped without notice.
-        List<IFormFile> allImages = [.. image is null ? [] : new[] { image }, .. images ?? []];
+        var allImages = SubmitFeedbackCommand.MergeImages(image, images);
 
         logger.LogInformation("Feedback submission received, imageCount={ImageCount}", allImages.Count);
 

@@ -16,6 +16,12 @@ public class SubmitFeedbackCommand
     public string? DeviceModel { get; init; }
     // Sentry event ID of the error the user is reporting, when they came from an error toast.
     public string? ErrorEventId { get; init; }
+
+    // Older apps send one picture as `image`, newer ones send `images`. Both count toward MaxImages,
+    // so nothing an app sends is dropped without notice.
+    // Remove after force update to the first app version after 2.0.1 (the first that sends `images`).
+    public static IReadOnlyList<IFormFile> MergeImages(IFormFile? legacyImage, IReadOnlyList<IFormFile>? images) =>
+        [.. legacyImage is null ? [] : new[] { legacyImage }, .. images ?? []];
 }
 
 public class SubmitFeedbackCommandHandler(

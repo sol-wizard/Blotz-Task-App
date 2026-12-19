@@ -123,18 +123,37 @@ public class SubmitFeedbackTests
     }
 
     [Fact]
-    public async Task Handle_WithOneImage_WritesItToTheImageColumn()
+    public async Task Handle_WithOnlyLegacyImage_WritesItToTheImageColumn()
     {
         // Arrange
         var handler = CreateHandler();
+        var images = SubmitFeedbackCommand.MergeImages(CreateImage("a.jpg"), null);
 
         // Act
-        await handler.Handle(CreateCommandWithImages(CreateImage("a.jpg")));
+        await handler.Handle(CreateCommandWithImages([.. images]));
 
         // Assert
         _bitableClient.Fields.Should().ContainKey("图片")
             .WhoseValue.Should().BeEquivalentTo(new[] { new { file_token = "token-a.jpg" } },
-                because: "older apps send a single picture and it must still reach the row");
+                because: "older apps send a single picture as `image` and it must still reach the row");
+    }
+
+    [Fact]
+    public async Task Handle_WithLegacyImagePlusThreeImages_RejectsWithoutUploading()
+    {
+        // Arrange
+        var handler = CreateHandler();
+        var images = SubmitFeedbackCommand.MergeImages(
+            CreateImage("a.jpg"), [CreateImage("b.jpg"), CreateImage("c.jpg"), CreateImage("d.jpg")]);
+
+        // Act
+        var act = () => handler.Handle(CreateCommandWithImages([.. images]));
+
+        // Assert
+        await act.Should().ThrowAsync<ValidationException>(
+            because: "`image` and `images` count together toward the 3-picture limit");
+        _bitableClient.UploadedFileNames.Should().BeEmpty(
+            because: "a refused feedback must not leave stray uploads in Lark");
     }
 
     [Fact]
