@@ -28,6 +28,7 @@ export function buildTaskWidgetSnapshots(
     emptyMessage: string;
   },
 ): TasksWidgetSnapshot[] {
+  const now = Date.now();
   return daySources.map((source) => {
     const cacheDate = format(source.date, "yyyy-MM-dd");
 
@@ -36,7 +37,7 @@ export function buildTaskWidgetSnapshots(
     }
 
     const todoTasks =
-      filterSelectedTask({ selectedDayTasks: source.tasks }).find(
+      filterSelectedTask({ selectedDayTasks: source.tasks, now }).find(
         (group) => group.status === "To Do",
       )?.tasks ?? [];
 
