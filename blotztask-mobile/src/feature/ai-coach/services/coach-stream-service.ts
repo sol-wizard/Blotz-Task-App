@@ -1,7 +1,20 @@
+import * as Sentry from "@sentry/react-native";
 import { fetch } from "expo/fetch";
 import { router } from "expo-router";
+import { Platform } from "react-native";
+import Toast from "react-native-toast-message";
+
+import i18n from "@/i18n";
 import { API_CONFIG } from "@/shared/services/api/config";
-import { clearTokens, forceRefreshAuthToken, getAuthToken } from "@/shared/services/api/token-manager";
+import { type RefreshFailure } from "@/shared/services/api/refresh-failure";
+import { resolveRefreshFailure } from "@/shared/services/api/refresh-failure-overrides";
+import {
+  clearTokens,
+  describeRefreshFailure,
+  forceRefreshAuthToken,
+  getAuthToken,
+  reportRefreshFailure,
+} from "@/shared/services/api/token-manager";
 import { queryClient } from "@/shared/util/queryClient";
 import { AUTH_QUERY_KEY } from "@/shared/hooks/useAuth";
 import { ConversationSnapshotDto } from "../models/ai-coach-dto";
@@ -10,6 +23,29 @@ import { coachModelForRequest } from "./coach-model-override";
 
 /** "followup" marks a tapped suggestion; the server records it for usage metrics. */
 export type MessageSource = "followup";
+
+/* eslint-disable camelcase */
+async function reportSessionCleared(failure: RefreshFailure | undefined) {
+  // No failure: the refresh worked and the stream still answered 401 with the new token.
+  const { tags, extra } = failure
+    ? await describeRefreshFailure(failure, "retry_401")
+    : {
+        tags: {
+          failure_reason: "retry_still_401",
+          failure_action: "sign_out",
+          entry_point: "retry_401",
+          platform: Platform.OS,
+        },
+        extra: {},
+      };
+
+  Sentry.captureMessage("session_cleared_after_401", {
+    level: "warning",
+    tags,
+    extra: { ...extra, url: "/ai-coach/conversations/:id/messages/stream", status: 401 },
+  });
+}
+/* eslint-enable camelcase */
 
 class CoachStreamError extends Error {
   constructor(public response: { status: number; data: unknown }) {
@@ -50,9 +86,28 @@ export async function streamCoachMessage(
     let response = await request(await getAuthToken());
     if (response.status === 401) {
       await response.body?.cancel();
-      const token = await forceRefreshAuthToken();
+      // Same rule as the API client: only a refresh token Auth0 rejected ends the session.
+      // A refresh that failed for a network or server reason keeps it and fails this send.
+      let token: string | null = null;
+      let refreshFailure: RefreshFailure | undefined;
+      try {
+        token = await forceRefreshAuthToken();
+      } catch (error) {
+        refreshFailure = resolveRefreshFailure(error);
+        if (refreshFailure.action === "keep") {
+          if (queryClient.getQueryData(AUTH_QUERY_KEY) === true) {
+            reportRefreshFailure(refreshFailure, "retry_401").catch(() => {});
+          }
+          throw error;
+        }
+      }
       if (token) response = await request(token);
       if (!token || response.status === 401) {
+        // Like the API client: an unexpected sign-out gets a toast and one Sentry record.
+        if (queryClient.getQueryData(AUTH_QUERY_KEY) === true) {
+          reportSessionCleared(refreshFailure).catch(() => {});
+          Toast.show({ type: "error", text1: i18n.t("errors.sessionExpired") });
+        }
         await clearTokens();
         queryClient.setQueryData(AUTH_QUERY_KEY, false);
         router.replace("/(auth)/signin");
