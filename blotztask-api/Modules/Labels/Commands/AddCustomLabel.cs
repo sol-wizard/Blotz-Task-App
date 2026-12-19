@@ -11,10 +11,10 @@ public class AddCustomLabelCommand
     [Required]
     public Guid UserId { get; set; }
     [Required]
-    public string Name { get; set; }
+    public string Name { get; set; } = string.Empty;
     [Required, RegularExpression("^#(?:[0-9a-fA-F]{3}){1,2}$",
          ErrorMessage = "Color must be a valid hex code.")]
-    public string Color { get; set; }
+    public string Color { get; set; } = string.Empty;
     public string? Description { get; set; }
 }
 

@@ -14,7 +14,8 @@ public static class DependencyInjection
         services.Configure<Auth0ManagementSettings>(options =>
         {
             configuration.GetSection("Auth0:Management").Bind(options);
-            options.Domain = configuration["Auth0:Domain"];
+            options.Domain = configuration["Auth0:Domain"]
+                ?? throw new InvalidOperationException("Auth0:Domain configuration is missing.");
         });
         services.AddScoped<SyncUserCommandHandler>();
         services.AddScoped<GetUserProfileQueryHandler>();
