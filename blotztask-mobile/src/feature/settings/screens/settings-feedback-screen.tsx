@@ -4,6 +4,7 @@ import {
   Text,
   Pressable,
   ScrollView,
+  ActivityIndicator,
   Keyboard,
   TextInput,
   type NativeSyntheticEvent,
@@ -35,8 +36,12 @@ import { compressFeedbackImage } from "../util/compress-feedback-image";
 import { FeedbackImage } from "../modals/feedback-image";
 import { analytics } from "@/shared/services/analytics";
 import { SCREEN_NAMES } from "@/shared/constants/posthog-events";
+import { theme } from "@/shared/constants/theme";
 
 const MAX_TEXT_LENGTH = 500;
+// The backend takes at most 3 pictures per feedback; the screenshot-card picture counts as one.
+const MAX_IMAGES = 3;
+const THUMBNAIL_SIZE = 64;
 // Same as the AI sheet: shorter presses are accidental taps and are thrown away.
 const MIN_HOLD_MS = 300;
 // Same as the AI sheet: how long the "mic is off" reason replaces the caption.
@@ -73,8 +78,8 @@ export default function SettingsFeedbackScreen({
     defaultValues: { text: "" },
   });
   const text = useWatch({ control, name: "text" });
-  const [image, setImage] = useState<FeedbackImage | null>(() =>
-    imageUri ? { uri: imageUri, width: Number(imageWidth), height: Number(imageHeight) } : null,
+  const [images, setImages] = useState<FeedbackImage[]>(() =>
+    imageUri ? [{ uri: imageUri, width: Number(imageWidth), height: Number(imageHeight) }] : [],
   );
   const [isProcessingImage, setIsProcessingImage] = useState(false);
   const { submitFeedback, isSubmitting } = useSubmitFeedbackMutation();
@@ -152,19 +157,46 @@ export default function SettingsFeedbackScreen({
     setRequestedSelection(result.selection);
   }
 
-  const handlePickImage = async () => {
+  const handlePickImages = async () => {
+    const room = MAX_IMAGES - images.length;
+    if (room <= 0) return;
     setIsProcessingImage(true);
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"] });
-      const picked = result.assets?.[0];
-      if (result.canceled || !picked) return;
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsMultipleSelection: true,
+        selectionLimit: room,
+        orderedSelection: true,
+      });
+      if (result.canceled || !result.assets?.length) return;
 
-      setImage(await compressFeedbackImage(picked.uri, picked.width, picked.height));
+      // Some Android pickers ignore selectionLimit, so keep only what still fits.
+      const picked = result.assets.slice(0, room);
+      if (result.assets.length > room) {
+        Toast.show({ type: "info", text1: t("feedback.tooManyImages", { count: room }) });
+      }
+
+      // One at a time, so three full-size photos are never decoded at once.
+      const added: FeedbackImage[] = [];
+      let hasFailed = false;
+      for (const asset of picked) {
+        try {
+          added.push(await compressFeedbackImage(asset.uri, asset.width, asset.height));
+        } catch {
+          hasFailed = true;
+        }
+      }
+      if (added.length > 0) setImages((current) => [...current, ...added].slice(0, MAX_IMAGES));
+      if (hasFailed) showErrorToast(t("feedback.imageError"));
     } catch {
       showErrorToast(t("feedback.imageError"));
     } finally {
       setIsProcessingImage(false);
     }
+  };
+
+  const handleRemoveImage = (uri: string) => {
+    setImages((current) => current.filter((image) => image.uri !== uri));
   };
 
   const handleFormSubmit = async (data: { text: string }) => {
@@ -173,7 +205,7 @@ export default function SettingsFeedbackScreen({
     try {
       const typed = data.text.trim();
       const fullText = errorLine ? [errorLine, typed].filter(Boolean).join("\n") : typed;
-      await submitFeedback({ text: fullText, image, errorEventId: errorEventId ?? null });
+      await submitFeedback({ text: fullText, images, errorEventId: errorEventId ?? null });
     } catch {
       // The global mutation toast shows the error; the text stays so the user can retry.
       return;
@@ -278,21 +310,54 @@ export default function SettingsFeedbackScreen({
           </View>
 
           <View className="bg-white rounded-2xl px-4 py-3 mt-4">
-            {image ? (
-              <View className="flex-row items-center">
-                <Image
-                  source={{ uri: image.uri }}
-                  style={{ width: 64, height: 64, borderRadius: 8 }}
-                />
-                <Pressable onPress={() => setImage(null)} disabled={!canEditImage} className="ml-4">
-                  <Text className="text-base font-baloo text-secondary">
-                    {t("feedback.removeImage")}
-                  </Text>
-                </Pressable>
+            {images.length > 0 ? (
+              <View className="flex-row items-center gap-3">
+                {images.map((image) => (
+                  <View key={image.uri}>
+                    <Image
+                      source={{ uri: image.uri }}
+                      style={{ width: THUMBNAIL_SIZE, height: THUMBNAIL_SIZE, borderRadius: 8 }}
+                    />
+                    <Pressable
+                      onPress={() => handleRemoveImage(image.uri)}
+                      disabled={!canEditImage}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("feedback.removeImage")}
+                      hitSlop={10}
+                      className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-secondary items-center justify-center"
+                    >
+                      <MaterialCommunityIcons
+                        name="close"
+                        size={14}
+                        color={theme.colors.background}
+                      />
+                    </Pressable>
+                  </View>
+                ))}
+                {images.length < MAX_IMAGES && (
+                  <Pressable
+                    onPress={handlePickImages}
+                    disabled={!canEditImage}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("feedback.addMoreImages")}
+                    style={{ width: THUMBNAIL_SIZE, height: THUMBNAIL_SIZE }}
+                    className="rounded-lg border border-dashed border-secondary/40 items-center justify-center"
+                  >
+                    {isProcessingImage ? (
+                      <ActivityIndicator color={theme.colors.onSurface} />
+                    ) : (
+                      <MaterialCommunityIcons
+                        name="plus"
+                        size={24}
+                        color={theme.colors.onSurface}
+                      />
+                    )}
+                  </Pressable>
+                )}
               </View>
             ) : (
               <Pressable
-                onPress={handlePickImage}
+                onPress={handlePickImages}
                 disabled={!canEditImage}
                 className="flex-row items-center"
               >

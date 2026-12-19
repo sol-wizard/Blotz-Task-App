@@ -7,7 +7,7 @@ import { FeedbackImage } from "../modals/feedback-image";
 // The backend takes the user id from the login, so only the device details are sent here.
 export const submitFeedback = async (
   text: string,
-  image: FeedbackImage | null,
+  images: FeedbackImage[],
   errorEventId: string | null,
 ): Promise<void> => {
   const formData = new FormData();
@@ -25,11 +25,12 @@ export const submitFeedback = async (
     formData.append("errorEventId", errorEventId);
   }
 
-  if (image) {
+  // One `images` part per picture, in the order they were attached; the backend takes up to 3.
+  images.forEach((image, index) => {
     // React Native's FormData uploads a local file from { uri, name, type }; the DOM typings only know Blob.
-    const file = { uri: image.uri, name: "feedback.jpg", type: "image/jpeg" };
-    formData.append("image", file as unknown as Blob);
-  }
+    const file = { uri: image.uri, name: `feedback-${index + 1}.jpg`, type: "image/jpeg" };
+    formData.append("images", file as unknown as Blob);
+  });
 
   await apiClient.post<void>("/feedback", formData, {
     headers: { "Content-Type": "multipart/form-data" },

@@ -19,7 +19,10 @@ public class FeedbackController(
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> Submit(
         [FromForm][MaxLength(500)] string text,
+        // Older apps send one picture as `image`. Remove after force update to the first app version after 2.0.1 (the first that sends `images`).
         [FromForm] IFormFile? image,
+        // Up to SubmitFeedbackCommandHandler.MaxImages pictures, one `images` part each.
+        [FromForm] List<IFormFile>? images,
         [FromForm] string? appVersion,
         [FromForm] string? platform,
         [FromForm] string? deviceModel,
@@ -34,14 +37,16 @@ public class FeedbackController(
         if (!HttpContext.Items.TryGetValue("UserId", out var userIdObj) || userIdObj is not Guid userId)
             return Unauthorized();
 
-        logger.LogInformation("Feedback submission received, hasImage={HasImage}", image is not null);
+        var allImages = SubmitFeedbackCommand.MergeImages(image, images);
+
+        logger.LogInformation("Feedback submission received, imageCount={ImageCount}", allImages.Count);
 
         await submitFeedbackCommandHandler.Handle(
             new SubmitFeedbackCommand
             {
                 Text = text,
                 UserId = userId,
-                Image = image,
+                Images = allImages,
                 AppVersion = appVersion,
                 Platform = platform,
                 DeviceModel = deviceModel,
