@@ -20,6 +20,7 @@
     "taskAdded": "Tasks created successfully"
   },
   "errors": {
+    "notConnected": "Not sent. Check your internet and try again, or reopen this page.",
     "default": "Oops something went over my head. Please try again.",
     "transcriptionFailed": "Could not understand the audio. Please try again.",
     "emptyAudio": "Didn't catch that. Move closer and speak a bit louder.",
@@ -48,6 +49,7 @@
     "hintText": "\"Call mum every Sunday at 8pm\""
   },
   "voiceListening": {
+    "connecting": "Connecting ...",
     "title": "Listening ...",
     "aiThinking": "AI is thinking ...",
     "subtitle": "Say everything you need to get done."
