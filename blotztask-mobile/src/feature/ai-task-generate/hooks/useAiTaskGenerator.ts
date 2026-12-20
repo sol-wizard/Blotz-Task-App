@@ -77,9 +77,11 @@ export function useAiTaskGenerator({
   // Null means the message cannot be sent; the user has been told, unless they closed the sheet.
   const waitForConnection = async (inputMode: AiTaskInputMode, startedAt: number) => {
     setIsAiGenerating(true);
-    if (!hasConnectionClosedRef.current) {
-      await waitUntilConnected(() => getReadyConnection() !== null, CONNECT_WAIT_MS);
-    }
+    await waitUntilConnected(
+      () => getReadyConnection() !== null,
+      CONNECT_WAIT_MS,
+      () => hasConnectionClosedRef.current || isDismissedRef.current,
+    );
     if (isDismissedRef.current) return null;
 
     const connection = getReadyConnection();
@@ -92,8 +94,10 @@ export function useAiTaskGenerator({
       errorCode: "NotConnected",
       durationMs: Date.now() - startedAt,
     });
+    // Typed text is still in the input; a recording is gone, so the user has to say it again.
+    const messageKey = inputMode === "voice" ? "errors.voiceNotSent" : "errors.textNotSent";
     // A network problem is not a bug, so it gets no 「反馈」 button.
-    showErrorToast(t("errors.notConnected"), { showFeedback: false });
+    showErrorToast(t(messageKey), { showFeedback: false });
     return null;
   };
 
