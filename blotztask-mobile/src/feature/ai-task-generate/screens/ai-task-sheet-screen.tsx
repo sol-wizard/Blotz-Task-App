@@ -118,6 +118,7 @@ export default function AiTaskSheetScreen() {
   const bottomPadding = isKeyboardVisible ? 12 : Platform.OS === "android" ? bottom + 16 : 32;
 
   const {
+    isConnectingHintVisible,
     transcript,
     turns,
     streamedTasks,
@@ -132,10 +133,8 @@ export default function AiTaskSheetScreen() {
     setIsAiGenerating,
   });
   const { labels } = useAllLabels();
-  const { isRecording, isTooQuiet, startListening, stopAndUpload, cancelListening } = useVoiceRecorder(
-    submitAudioForTranscription,
-    trackVoiceFailure,
-  );
+  const { isRecording, isTooQuiet, startListening, stopAndUpload, cancelListening } =
+    useVoiceRecorder(submitAudioForTranscription, trackVoiceFailure);
   const {
     status: micStatus,
     isMicRefused,
@@ -212,9 +211,8 @@ export default function AiTaskSheetScreen() {
     if (!textInput.trim() || isAiGenerating) return;
     const message = textInput.trim();
     hasSubmittedAiRequest.current = true;
-    setTextInput("");
     Keyboard.dismiss();
-    await sendTextMessage(message);
+    await sendTextMessage(message, () => setTextInput(""));
   };
 
   const handleAddAll = async () => {
@@ -413,13 +411,16 @@ export default function AiTaskSheetScreen() {
               <ListeningIndicator
                 isRecording={isRecording}
                 isAiGenerating={isAiGenerating}
+                isConnecting={isConnectingHintVisible}
                 isHoldHintVisible={isHoldHintVisible}
               />
             )}
 
-            {isAiGenerating && hasContent && (
+            {(isAiGenerating || isConnectingHintVisible) && hasContent && (
               <Text className="mb-2 text-[13px] text-white/60">
-                {t("voiceListening.aiThinking")}…
+                {isConnectingHintVisible
+                  ? t("voiceListening.connecting")
+                  : `${t("voiceListening.aiThinking")}…`}
               </Text>
             )}
 
