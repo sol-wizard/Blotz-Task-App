@@ -9,7 +9,7 @@ import TasksCheckbox from "@/shared/components/task-checkbox";
 
 import { SharedValue, useDerivedValue, withTiming } from "react-native-reanimated";
 import { TaskDetailDTO } from "@/shared/models/task-detail-dto";
-import { queryClient } from "@/shared/util/queryClient";
+import { isNotFoundError, queryClient } from "@/shared/util/queryClient";
 import { router } from "expo-router";
 import useTaskMutations from "@/shared/hooks/useTaskMutations";
 import { useRecurringTaskMutations } from "../hooks/useRecurringTaskMutations";
@@ -191,6 +191,12 @@ const TaskCard = ({
     }
   };
 
+  const cancelReminder = () => {
+    if (task.alertTime && new Date(task.alertTime) > new Date()) {
+      void cancelNotification({ notificationId: task.notificationId });
+    }
+  };
+
   const deleteRecurringTaskOccurrence = (deleteFuture: boolean) => {
     const recurringOccurrence = getRecurringOccurrenceIdentity(task);
     if (!recurringOccurrence) return;
@@ -204,10 +210,12 @@ const TaskCard = ({
       },
       {
         onSuccess: () => {
-          if (task.alertTime && new Date(task.alertTime) > new Date()) {
-            void cancelNotification({ notificationId: task.notificationId });
-          }
+          cancelReminder();
           swipeRef.current?.close();
+        },
+        // Series already deleted elsewhere: its reminder on this phone must not go off either.
+        onError: (error) => {
+          if (isNotFoundError(error)) cancelReminder();
         },
       },
     );

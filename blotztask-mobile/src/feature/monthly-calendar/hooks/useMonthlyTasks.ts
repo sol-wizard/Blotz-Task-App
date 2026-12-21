@@ -10,6 +10,7 @@ export const useMonthlyTasks = ({ selectedDay }: { selectedDay: Date }) => {
   const { data: monthlyTaskAvailability = [], isLoading } = useQuery({
     queryKey: taskKeys.monthAvailability(monthKey),
     queryFn: () => fetchMonthlyTaskAvailability(firstDate),
+    refetchOnWindowFocus: "always",
   });
 
   return {

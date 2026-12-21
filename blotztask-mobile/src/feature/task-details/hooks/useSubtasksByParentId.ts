@@ -8,5 +8,6 @@ export const useSubtasksByParentId = (parentId: number | null) => {
     queryKey: subtaskKeys.all(parentId ?? 0),
     queryFn: () => getSubtasksByParentId(parentId!),
     enabled: parentId != null,
+    refetchOnWindowFocus: "always",
   });
 };

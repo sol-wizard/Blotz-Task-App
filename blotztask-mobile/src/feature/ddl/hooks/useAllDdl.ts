@@ -6,6 +6,7 @@ export const useAllDdl = () => {
   const { data: ddlTasks, isLoading } = useQuery({
     queryKey: ddlKeys.all,
     queryFn: () => getAllDdlTasks(),
+    refetchOnWindowFocus: "always",
   });
 
   return {

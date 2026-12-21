@@ -8,6 +8,7 @@ export const weekAvailabilityQuery = (selectedDay: Date) => {
   return queryOptions({
     queryKey: taskKeys.weekAvailability(format(monday, "yyyy-MM-dd")),
     queryFn: () => fetchWeeklyTaskAvailability(monday),
+    refetchOnWindowFocus: "always",
   });
 };
 

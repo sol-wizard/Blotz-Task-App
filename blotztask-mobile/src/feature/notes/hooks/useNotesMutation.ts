@@ -13,7 +13,10 @@ export const useNotesMutation = () => {
 
   const deleteNoteMutation = useMutation({
     mutationFn: (noteId: string) => deleteNote(noteId),
-    onSuccess: () => {
+    // A 404 means it was already deleted elsewhere: no error toast (see queryClient.ts).
+    meta: { notFoundIsDone: true },
+    // Also on error, so a note already deleted elsewhere leaves the list.
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: noteKeys.all });
     },
   });

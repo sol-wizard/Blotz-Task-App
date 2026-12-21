@@ -18,6 +18,7 @@ export const useNotesSearch = ({
     queryKey: [...noteKeys.all, debouncedQuery],
     queryFn: () => searchNotes(debouncedQuery),
     placeholderData: keepPreviousData,
+    refetchOnWindowFocus: "always",
   });
 
   const notesSearchResult = allNotes ?? [];

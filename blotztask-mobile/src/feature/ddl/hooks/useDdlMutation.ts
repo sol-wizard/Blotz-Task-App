@@ -28,6 +28,8 @@ const useDdlMutation = () => {
       const taskId = await ensureDeadlineTaskId(task);
       await updatePin(taskId, isPinned);
     },
+    // A 404 means the task was already deleted elsewhere: no error toast (see queryClient.ts).
+    meta: { notFoundIsDone: true },
     onSettled: () => {
       invalidateAll();
     },
@@ -41,6 +43,7 @@ const useDdlMutation = () => {
 
       return deleteDeadlineTask(task.id);
     },
+    meta: { notFoundIsDone: true },
     onSettled: () => {
       invalidateAll();
     },

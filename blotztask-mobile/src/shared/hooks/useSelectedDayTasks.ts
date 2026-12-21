@@ -7,6 +7,9 @@ export const selectedDayTasksQuery = (selectedDay: Date) =>
   queryOptions({
     queryKey: taskKeys.selectedDay(toDayKey(selectedDay)),
     queryFn: () => fetchTasksForDate(selectedDay),
+    // Data never goes stale (app-wide Infinity staleTime), so refetch on focus "always":
+    // tasks deleted on another device must disappear when the user comes back to the app.
+    refetchOnWindowFocus: "always",
   });
 
 const useSelectedDayTasks = ({ selectedDay }: { selectedDay: Date }) => {
