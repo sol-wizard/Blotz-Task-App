@@ -25,7 +25,11 @@ import { coachModelForRequest } from "./coach-model-override";
 export type MessageSource = "followup";
 
 /* eslint-disable camelcase */
-async function reportSessionCleared(failure: RefreshFailure | undefined, retryBody?: string) {
+async function reportSessionCleared(
+  failure: RefreshFailure | undefined,
+  body: string | undefined,
+  retryBody: string | undefined,
+) {
   // No failure: the refresh worked and the stream still answered 401 with the new token.
   // That second 401's body says why the fresh token was rejected too.
   const { tags, extra } = failure
@@ -43,7 +47,7 @@ async function reportSessionCleared(failure: RefreshFailure | undefined, retryBo
   Sentry.captureMessage("session_cleared_after_401", {
     level: "warning",
     tags,
-    extra: { ...extra, url: "/ai-coach/conversations/:id/messages/stream", status: 401 },
+    extra: { ...extra, url: "/ai-coach/conversations/:id/messages/stream", status: 401, body },
   });
 }
 /* eslint-enable camelcase */
@@ -86,7 +90,7 @@ export async function streamCoachMessage(
     });
     let response = await request(await getAuthToken());
     if (response.status === 401) {
-      await response.body?.cancel();
+      const rejectedBody = await response.text().catch(() => undefined);
       // Same rule as the API client: only a refresh token Auth0 rejected ends the session.
       // A refresh that failed for a network or server reason keeps it and fails this send.
       let token: string | null = null;
@@ -109,11 +113,12 @@ export async function streamCoachMessage(
         const retryBody = token ? await response.text().catch(() => undefined) : undefined;
         // Like the API client: an unexpected sign-out gets a toast and one Sentry record.
         if (queryClient.getQueryData(AUTH_QUERY_KEY) === true) {
-          reportSessionCleared(refreshFailure, retryBody).catch(() => {});
+          reportSessionCleared(refreshFailure, rejectedBody, retryBody).catch(() => {});
           // No 「反馈」: the user is sent to sign-in next, where the feedback screen can't open.
           showErrorToast(i18n.t("errors.sessionExpired"), { showFeedback: false });
         }
-        await clearTokens();
+        clearTokens().catch(() => {});
+        // Flip at once: a parallel 401 in the API client must find the session already gone.
         queryClient.setQueryData(AUTH_QUERY_KEY, false);
         router.replace("/(auth)/signin");
         throw new Error("Authentication required");

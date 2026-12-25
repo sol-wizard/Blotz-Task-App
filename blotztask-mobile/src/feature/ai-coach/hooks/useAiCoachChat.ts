@@ -25,6 +25,7 @@ import { cancelNotification } from "@/shared/util/cancel-notification";
 import * as aiCoachService from "../services/ai-coach-service";
 import { scheduleCoachTaskReminder } from "../utils/coach-task-reminder";
 import { streamCoachMessage } from "../services/coach-stream-service";
+import { AUTH_QUERY_KEY } from "@/shared/hooks/useAuth";
 import { analytics } from "@/shared/services/analytics";
 import type { AiCoachInputMode } from "@/shared/constants/posthog-events";
 
@@ -401,6 +402,8 @@ export function useAiCoachChat() {
         return next.generationError;
       } catch (error) {
         if (epoch !== lifecycle.current) return null;
+        // Signed out: the "session expired" toast already says why, so no send error on top of it.
+        if (queryClient.getQueryData(AUTH_QUERY_KEY) === false) return null;
         setReconnecting(true);
         const code = await resync(error);
         const recovered = snapshotRef.current;
@@ -425,7 +428,7 @@ export function useAiCoachChat() {
         }
       }
     },
-    [snapshot, applySnapshot, resync, refreshHistory],
+    [snapshot, applySnapshot, resync, queryClient, refreshHistory],
   );
 
   const confirm = useCallback(
