@@ -4,7 +4,7 @@ import ReanimatedSwipeable, {
   SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import MaterialIcons from "@react-native-vector-icons/material-icons/static";
-import { parseISO } from "date-fns";
+import { isTaskOverdue } from "../util/task-counts";
 import TasksCheckbox from "@/shared/components/task-checkbox";
 
 import { SharedValue, useDerivedValue, withTiming } from "react-native-reanimated";
@@ -51,6 +51,7 @@ import { ActionChoiceSheet } from "@/shared/components/action-choice-sheet";
 // Props
 interface TaskCardProps {
   task: TaskDetailDTO;
+  now: number;
   deleteTask: (task: TaskDetailDTO) => void;
   isDeleting: boolean;
   selectedDay?: Date;
@@ -60,6 +61,7 @@ interface TaskCardProps {
 
 const TaskCard = ({
   task,
+  now,
   deleteTask,
   isDeleting,
   selectedDay,
@@ -105,7 +107,7 @@ const TaskCard = ({
     startTime: task.startTime,
     endTime: task.endTime,
   });
-  const isOverdue = parseISO(task.endTime).getTime() <= new Date().getTime() && !task.isDone;
+  const isOverdue = isTaskOverdue(task, now);
   const isLoading =
     isToggling ||
     isDeleting ||

@@ -81,11 +81,14 @@
     "editProfile": "编辑个人资料"
   },
   "feedback": {
+    "aboutError": "关于这个错误：{{message}}",
     "title": "意见反馈",
     "placeholder": "遇到什么问题，或者想要什么功能？",
-    "addImage": "添加截图（可选）",
+    "addImage": "添加截图（可选，最多 3 张）",
     "processingImage": "正在处理图片…",
-    "removeImage": "移除",
+    "removeImage": "移除图片",
+    "addMoreImages": "再添加一张图片",
+    "tooManyImages": "最多 3 张，只添加了其中 {{count}} 张。",
     "submit": "提交",
     "submitting": "提交中…",
     "accountNote": "提交时会附上你的账号，方便我们排查问题",

@@ -326,4 +326,30 @@ public class TaskGenerationToolsTests
         drafts.Should().Be("[Current drafts: t2 \"Wash car\", n1 \"测试A44的新功能\"]",
             because: "the model must see every remaining draft with its id, and none the user swiped away");
     }
+
+    [Fact]
+    public async Task Handle_CreateAndUpdateDeadlineTasks_PreservesIsDeadlineFlag()
+    {
+        // Arrange
+        var tools = new TaskGenerationTools();
+        var deadline = new DateTime(2026, 8, 9, 15, 0, 0);
+        var eod = new DateTime(2026, 8, 9, 23, 59, 0);
+
+        // Act
+        await tools.CreateTask("Submit report", "", deadline, deadline, LabelNameEnum.Work, isDeadline: true);
+        await tools.CreateTasks(
+            ["Finish exam", "Evening reading"],
+            ["", ""],
+            [deadline, new DateTime(2026, 8, 9, 19, 0, 0)],
+            [deadline, new DateTime(2026, 8, 9, 20, 0, 0)],
+            [LabelNameEnum.Learning, LabelNameEnum.Learning],
+            [true, false]);
+        tools.UpdateTask("t1", "Submit report", "", eod, eod, LabelNameEnum.Work, isDeadline: true);
+
+        // Assert
+        tools.Tasks.Select(t => (t.Title, t.IsDeadline)).Should().Equal(
+            [("Submit report", true), ("Finish exam", true), ("Evening reading", false)],
+            because: "single, batch, and update tools must preserve each task's deadline flag");
+        tools.Tasks[0].StartTime.Should().Be(eod, because: "UpdateTask updated the deadline time without clearing isDeadline");
+    }
 }

@@ -11,9 +11,16 @@ import {
   ExtractedTaskDTO,
 } from "../models/ai-result-message-dto";
 import { useTranslation } from "react-i18next";
-import Toast from "react-native-toast-message";
+import { showErrorToast } from "@/shared/util/show-error-toast";
 import type { AiTaskGenerationTurn, AiTaskInputMode } from "@/shared/constants/posthog-events";
 import { analytics } from "@/shared/services/analytics";
+import { waitUntilConnected } from "../utils/wait-until-connected";
+
+// How long a message waits for the connection before we tell the user it was not sent.
+const CONNECT_WAIT_MS = 10_000;
+const START_RETRY_DELAY_MS = 3_000;
+// Most connections are ready sooner than this, so the "Connecting…" hint does not flash.
+const CONNECTING_HINT_DELAY_MS = 1_000;
 
 const ERROR_CODE_TO_I18N_KEY: Record<string, string> = {
   TranscriptionFailed: "errors.transcriptionFailed",
@@ -24,13 +31,28 @@ const ERROR_CODE_TO_I18N_KEY: Record<string, string> = {
   QuotaExceeded: "errors.quotaExceeded",
 };
 
+// Errors that are not bugs (a limit, no speech, a filtered or canceled request), so they get no
+// 「反馈」 button: feedback sent from them would only add rows to the Lark table that need no action.
+const NO_FEEDBACK_ERROR_CODES = [
+  "QuotaExceeded",
+  "TokenLimited",
+  "EmptyAudio",
+  "Canceled",
+  "BlockedByContentFilter",
+];
+
 export function useAiTaskGenerator({
   setIsAiGenerating,
 }: {
   setIsAiGenerating: (v: boolean) => void;
 }) {
   const { t } = useTranslation("aiTaskGenerate");
-  const [connection, setConnection] = useState<signalR.HubConnection | null>(null);
+  // A ref, not state: a message that waits for the connection must see its latest value.
+  const connectionRef = useRef<signalR.HubConnection | null>(null);
+  // Connected once, then dropped, and automatic reconnect gave up: waiting will not help.
+  const hasConnectionClosedRef = useRef(false);
+  const [isConnecting, setIsConnecting] = useState(true);
+  const [isConnectingSlow, setIsConnectingSlow] = useState(false);
   const [transcript, setTranscript] = useState<string | undefined>();
   const [streamedTasks, setStreamedTasks] = useState<ExtractedTaskDTO[]>([]);
   const [streamedNotes, setStreamedNotes] = useState<AiNoteDTO[]>([]);
@@ -45,15 +67,47 @@ export function useAiTaskGenerator({
   const pendingInputModeRef = useRef<AiTaskInputMode | null>(null);
   const isDismissedRef = useRef(false);
 
-  const submitAudioForTranscription = async (uri: string, releasedAt: number): Promise<void> => {
-    if (!connection || connection.state !== signalR.HubConnectionState.Connected) {
-      throw new Error("Cannot submit audio: not connected.");
-    }
+  // Null while the connection is not ready to send.
+  const getReadyConnection = () => {
+    const connection = connectionRef.current;
+    return connection?.state === signalR.HubConnectionState.Connected ? connection : null;
+  };
 
+  // Locks the inputs while it waits, so a second message cannot be sent on top of this one.
+  // Null means the message cannot be sent; the user has been told, unless they closed the sheet.
+  const waitForConnection = async (inputMode: AiTaskInputMode, startedAt: number) => {
+    setIsAiGenerating(true);
+    await waitUntilConnected(
+      () => getReadyConnection() !== null,
+      CONNECT_WAIT_MS,
+      () => hasConnectionClosedRef.current || isDismissedRef.current,
+    );
+    if (isDismissedRef.current) return null;
+
+    const connection = getReadyConnection();
+    if (connection) return connection;
+
+    setIsAiGenerating(false);
+    analytics.trackAiTaskGenerationFailed({
+      inputMode,
+      stage: "send",
+      errorCode: "NotConnected",
+      durationMs: Date.now() - startedAt,
+    });
+    // Typed text is still in the input; a recording is gone, so the user has to say it again.
+    const messageKey = inputMode === "voice" ? "errors.voiceNotSent" : "errors.textNotSent";
+    // A network problem is not a bug, so it gets no 「反馈」 button.
+    showErrorToast(t(messageKey), { showFeedback: false });
+    return null;
+  };
+
+  const submitAudioForTranscription = async (uri: string, releasedAt: number): Promise<void> => {
     const base64 = await new ExpoFile(uri).base64();
 
+    const connection = await waitForConnection("voice", releasedAt);
+    if (!connection) return;
+
     setTranscript(undefined);
-    setIsAiGenerating(true);
     requestStartedAtRef.current = releasedAt; // mic release, so the file read above counts too
     transcriptReceivedAtRef.current = null;
     pendingInputModeRef.current = "voice";
@@ -77,18 +131,21 @@ export function useAiTaskGenerator({
         errorCode: "NetworkError",
         durationMs: startedAt !== null ? Date.now() - startedAt : undefined,
       });
-      Toast.show({ type: "error", text1: t("errors.default") });
+      showErrorToast(t("errors.default"));
     }
   };
 
-  const sendTextMessage = async (text: string) => {
-    if (!text.trim() || !connection || connection.state !== signalR.HubConnectionState.Connected) {
-      return;
-    }
+  // onSending runs once the text can really be sent; until then the caller must keep it.
+  const sendTextMessage = async (text: string, onSending: () => void) => {
+    if (!text.trim()) return;
 
+    const submittedAt = Date.now();
+    const connection = await waitForConnection("text", submittedAt);
+    if (!connection) return;
+
+    onSending();
     setTranscript(undefined);
-    setIsAiGenerating(true);
-    requestStartedAtRef.current = Date.now();
+    requestStartedAtRef.current = submittedAt;
     transcriptReceivedAtRef.current = null;
     pendingInputModeRef.current = "text";
 
@@ -109,7 +166,7 @@ export function useAiTaskGenerator({
         errorCode: "NetworkError",
         durationMs: startedAt !== null ? Date.now() - startedAt : undefined,
       });
-      Toast.show({ type: "error", text1: t("errors.default") });
+      showErrorToast(t("errors.default"));
     }
   };
 
@@ -123,7 +180,8 @@ export function useAiTaskGenerator({
 
     setStreamedTasks((prev) => prev.filter((task) => task.id !== id));
 
-    if (!connection || connection.state !== signalR.HubConnectionState.Connected) return;
+    const connection = getReadyConnection();
+    if (!connection) return;
 
     try {
       await signalRService.invoke(connection, "DeleteDraftTask", id);
@@ -134,7 +192,7 @@ export function useAiTaskGenerator({
         next.splice(index, 0, removed);
         return next;
       });
-      Toast.show({ type: "error", text1: t("errors.default") });
+      showErrorToast(t("errors.default"));
     }
   };
 
@@ -145,7 +203,8 @@ export function useAiTaskGenerator({
 
     setStreamedNotes((prev) => prev.filter((note) => note.id !== id));
 
-    if (!connection || connection.state !== signalR.HubConnectionState.Connected) return;
+    const connection = getReadyConnection();
+    if (!connection) return;
 
     try {
       await signalRService.invoke(connection, "DeleteDraftNote", id);
@@ -156,7 +215,7 @@ export function useAiTaskGenerator({
         next.splice(index, 0, removed);
         return next;
       });
-      Toast.show({ type: "error", text1: t("errors.default") });
+      showErrorToast(t("errors.default"));
     }
   };
 
@@ -167,7 +226,8 @@ export function useAiTaskGenerator({
 
     setStreamedRecurringTasks((prev) => prev.filter((task) => task.id !== id));
 
-    if (!connection || connection.state !== signalR.HubConnectionState.Connected) return;
+    const connection = getReadyConnection();
+    if (!connection) return;
 
     try {
       await signalRService.invoke(connection, "DeleteDraftRecurringTask", id);
@@ -178,7 +238,7 @@ export function useAiTaskGenerator({
         next.splice(index, 0, removed);
         return next;
       });
-      Toast.show({ type: "error", text1: t("errors.default") });
+      showErrorToast(t("errors.default"));
     }
   };
 
@@ -238,15 +298,36 @@ export function useAiTaskGenerator({
     });
 
     const i18nKey = ERROR_CODE_TO_I18N_KEY[error.errorCode] ?? "errors.default";
-    Toast.show({ type: "error", text1: t(i18nKey) });
+    showErrorToast(t(i18nKey), {
+      showFeedback: !NO_FEEDBACK_ERROR_CODES.includes(error.errorCode),
+    });
   };
 
   useEffect(() => {
     let conn: signalR.HubConnection | null = null;
+    let isCancelled = false;
+
+    // withAutomaticReconnect only covers a connection that was up once; a failed first start
+    // is ours to retry. Stops when the sheet closes.
+    const startWithRetry = async (newConn: signalR.HubConnection) => {
+      while (!isCancelled) {
+        try {
+          await newConn.start();
+          setIsConnecting(false);
+          return;
+        } catch (error) {
+          if (isCancelled) return;
+          console.warn("Error connecting to SignalR, retrying:", error);
+          await new Promise((resolve) => setTimeout(resolve, START_RETRY_DELAY_MS));
+        }
+      }
+    };
 
     signalRService
       .createConnection()
       .then(async (newConn) => {
+        // The sheet was closed before the connection existed, so the cleanup could not stop it.
+        if (isCancelled) return;
         conn = newConn;
         conn.on("ReceiveGenerationResult", generationCompleteHandler);
         conn.on("ReceiveGenerationError", generationErrorHandler);
@@ -267,12 +348,20 @@ export function useAiTaskGenerator({
           setStreamedRecurringTasks((prev) => [...prev, task]);
         });
 
-        await conn.start();
-        setConnection(conn);
+        conn.onreconnecting(() => setIsConnecting(true));
+        conn.onreconnected(() => setIsConnecting(false));
+        conn.onclose(() => {
+          hasConnectionClosedRef.current = true;
+          setIsConnecting(false);
+        });
+
+        connectionRef.current = conn;
+        await startWithRetry(conn);
       })
       .catch((error) => console.error("Error connecting to SignalR:", error));
 
     return () => {
+      isCancelled = true;
       isDismissedRef.current = true;
       if (conn) {
         conn.off("ReceiveGenerationResult", generationCompleteHandler);
@@ -286,7 +375,17 @@ export function useAiTaskGenerator({
     };
   }, []);
 
+  useEffect(() => {
+    if (!isConnecting) return;
+    const timer = setTimeout(() => setIsConnectingSlow(true), CONNECTING_HINT_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      setIsConnectingSlow(false);
+    };
+  }, [isConnecting]);
+
   return {
+    isConnectingHintVisible: isConnecting && isConnectingSlow,
     transcript,
     streamedTasks,
     streamedNotes,

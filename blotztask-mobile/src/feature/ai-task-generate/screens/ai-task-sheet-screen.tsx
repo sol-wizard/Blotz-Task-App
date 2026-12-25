@@ -32,6 +32,7 @@ import { HoldToTalkPill } from "../component/hold-to-talk-pill";
 import { MicPermissionHint } from "../component/mic-permission-hint";
 import { useAiTaskGenerator } from "../hooks/useAiTaskGenerator";
 import { useVoiceRecorder, VoiceRecordingFailure } from "../hooks/useVoiceRecorder";
+import { VoiceTooQuietHint } from "@/shared/components/VoiceTooQuietHint";
 import { useMicPermission } from "../hooks/useMicPermission";
 import { AI_SHEET_SOURCE, type AiSheetSource } from "../models/ai-sheet-source";
 import { useAllLabels } from "@/shared/hooks/useAllLabels";
@@ -117,6 +118,7 @@ export default function AiTaskSheetScreen() {
   const bottomPadding = isKeyboardVisible ? 12 : Platform.OS === "android" ? bottom + 16 : 32;
 
   const {
+    isConnectingHintVisible,
     transcript,
     turns,
     streamedTasks,
@@ -131,10 +133,8 @@ export default function AiTaskSheetScreen() {
     setIsAiGenerating,
   });
   const { labels } = useAllLabels();
-  const { isRecording, startListening, stopAndUpload, cancelListening } = useVoiceRecorder(
-    submitAudioForTranscription,
-    trackVoiceFailure,
-  );
+  const { isRecording, isTooQuiet, startListening, stopAndUpload, cancelListening } =
+    useVoiceRecorder(submitAudioForTranscription, trackVoiceFailure);
   const {
     status: micStatus,
     isMicRefused,
@@ -211,9 +211,8 @@ export default function AiTaskSheetScreen() {
     if (!textInput.trim() || isAiGenerating) return;
     const message = textInput.trim();
     hasSubmittedAiRequest.current = true;
-    setTextInput("");
     Keyboard.dismiss();
-    await sendTextMessage(message);
+    await sendTextMessage(message, () => setTextInput(""));
   };
 
   const handleAddAll = async () => {
@@ -412,13 +411,16 @@ export default function AiTaskSheetScreen() {
               <ListeningIndicator
                 isRecording={isRecording}
                 isAiGenerating={isAiGenerating}
+                isConnecting={isConnectingHintVisible}
                 isHoldHintVisible={isHoldHintVisible}
               />
             )}
 
-            {isAiGenerating && hasContent && (
+            {(isAiGenerating || isConnectingHintVisible) && hasContent && (
               <Text className="mb-2 text-[13px] text-white/60">
-                {t("voiceListening.aiThinking")}…
+                {isConnectingHintVisible
+                  ? t("voiceListening.connecting")
+                  : `${t("voiceListening.aiThinking")}…`}
               </Text>
             )}
 
@@ -430,6 +432,12 @@ export default function AiTaskSheetScreen() {
                   onOpenSettings={openSettings}
                 />
               )}
+
+              <VoiceTooQuietHint
+                visible={isTooQuiet}
+                message={t("errors.tooQuietHint")}
+                variant="onDark"
+              />
 
               <View
                 className="w-full flex-row items-center px-6 gap-4"

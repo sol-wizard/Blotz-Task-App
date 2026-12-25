@@ -4,7 +4,6 @@ import {
   Alert,
   Keyboard,
   CellRendererProps,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -13,6 +12,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useTranslation } from "react-i18next";
 import { router } from "expo-router";
 import Toast from "react-native-toast-message";
@@ -40,6 +40,7 @@ import { ReviewItemCard } from "./review-item-card";
 import { DraftEditModal } from "./draft-edit-modal";
 import { ReviewNoteEditor } from "./review-note-editor";
 import { VoiceRecordingBar } from "./voice-recording-bar";
+import { VoiceTooQuietHint } from "@/shared/components/VoiceTooQuietHint";
 import { CoachComposer } from "./coach-composer";
 import { useQueryClient } from "@tanstack/react-query";
 import { CoachHeader } from "./coach-header";
@@ -628,7 +629,7 @@ export function ExecutionChatPanel() {
   };
 
   return (
-    <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView className="flex-1" behavior="padding">
       <CoachHeader
         actionsDisabled={tickBusy || status !== "ready" || generating
           || snapshot?.artifacts.some(card => card.status === "processing") === true}
@@ -758,7 +759,7 @@ export function ExecutionChatPanel() {
       {editingCard?.item.kind === "note" && (
         <Modal visible transparent animationType="fade" onRequestClose={() => setEditingCard(null)}>
           <KeyboardAvoidingView className="flex-1 bg-black/40 justify-center px-5"
-            behavior={Platform.OS === "ios" ? "padding" : undefined}>
+            behavior="padding">
             <ReviewNoteEditor key={editingCard.item.fields.itemId} initial={editingCard.item.fields} busy={generating}
               onCancel={() => setEditingCard(null)} onSave={(fields) => void saveCardEdit(fields)} />
           </KeyboardAvoidingView>
@@ -770,8 +771,11 @@ export function ExecutionChatPanel() {
           <AllowanceBlockedCard allowance={allowance}
             onCreateManually={() => router.push("/task-create")} />
         ) : voiceBusy ? (
-          <VoiceRecordingBar sending={voice.phase === "sending"} elapsedMs={voice.elapsedMs}
-            onCancel={() => void voice.cancel()} onSend={() => void voice.stopAndSend()} />
+          <>
+            <VoiceTooQuietHint visible={voice.isTooQuiet} message={t("chat.tooQuietHint")} />
+            <VoiceRecordingBar sending={voice.phase === "sending"} elapsedMs={voice.elapsedMs}
+              onCancel={() => void voice.cancel()} onSend={() => void voice.stopAndSend()} />
+          </>
         ) : (
           <CoachComposer value={input} onChangeText={setInput} editable={snapshot !== null} canSend={canSend}
             onSend={() => void handleSend()} onStartVoice={voice.start} />

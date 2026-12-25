@@ -20,9 +20,12 @@
     "taskAdded": "任务添加成功"
   },
   "errors": {
+    "textNotSent": "没发出去。请检查网络再试一次，或重新打开这个页面。",
+    "voiceNotSent": "没发出去。请检查网络再说一次，或重新打开这个页面。",
     "default": "哎呀，我有点搞不定了。请再试一次。",
     "transcriptionFailed": "无法理解音频，请再试一次。",
-    "emptyAudio": "未检测到声音，请再试一次。",
+    "emptyAudio": "没听清，靠近一点、大声一点再说一次",
+    "tooQuietHint": "未检测到声音，靠近一点再说",
     "tokenLimited": "您已达到使用限制，请稍后再试。",
     "contentFilter": "您的消息被系统拦截，请换一种说法再试。",
     "canceled": "请求已取消。",
@@ -47,6 +50,7 @@
     "hintText": "\"每周日晚上八点给妈妈打电话\""
   },
   "voiceListening": {
+    "connecting": "连接中 ...",
     "title": "聆听中 ...",
     "aiThinking": "AI 思考中 ...",
     "subtitle": "说出所有你需要完成的事情。"

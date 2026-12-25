@@ -60,7 +60,7 @@ export function useCoachVoiceInput(
       });
     }
   });
-  const { startListening, stopAndUpload, cancelListening } = useVoiceRecorder(
+  const { isTooQuiet, startListening, stopAndUpload, cancelListening } = useVoiceRecorder(
     async (uri, releasedAt) => {
       const expectedGeneration = recordingGeneration.current;
       if (!active.current || generation.current !== expectedGeneration) return;
@@ -178,5 +178,5 @@ export function useCoachVoiceInput(
 
   useEffect(() => clearTimer, []);
 
-  return { phase, busy: phase !== "idle", elapsedMs, start, stopAndSend, cancel };
+  return { phase, busy: phase !== "idle", elapsedMs, isTooQuiet: phase === "recording" && isTooQuiet, start, stopAndSend, cancel };
 }

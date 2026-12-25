@@ -412,5 +412,34 @@
     "input": "和小李吃饭的时间还没约好，先记一下",
     "expectedTaskCount": 0,
     "expectedNoteCount": 1
+  },
+  {
+    "id": "zh-deadline-clock-time",
+    "input": "明天下午三点前交报告",
+    "expectedTaskCount": 1,
+    "expectedNoteCount": 0,
+    "expectations": [
+      {
+        "titleContains": ["报告", "report"],
+        "startDateOffset": 1,
+        "startTimeHour": 15,
+        "startTimeMinute": 0,
+        "isDeadline": true
+      }
+    ]
+  },
+  {
+    "id": "zh-non-deadline-before-bed",
+    "input": "11点半提醒我睡觉之前查一下医院的路线",
+    "expectedTaskCount": 1,
+    "expectedNoteCount": 0,
+    "expectations": [
+      {
+        "titleContains": ["医院", "路线", "hospital", "route"],
+        "startTimeHour": 23,
+        "startTimeMinute": 30,
+        "isDeadline": false
+      }
+    ]
   }
 ]
