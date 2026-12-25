@@ -2,7 +2,6 @@ import * as Sentry from "@sentry/react-native";
 import { fetch } from "expo/fetch";
 import { router } from "expo-router";
 import { Platform } from "react-native";
-import Toast from "react-native-toast-message";
 
 import i18n from "@/i18n";
 import { API_CONFIG } from "@/shared/services/api/config";
@@ -16,6 +15,7 @@ import {
   reportRefreshFailure,
 } from "@/shared/services/api/token-manager";
 import { queryClient } from "@/shared/util/queryClient";
+import { showErrorToast } from "@/shared/util/show-error-toast";
 import { AUTH_QUERY_KEY } from "@/shared/hooks/useAuth";
 import { ConversationSnapshotDto } from "../models/ai-coach-dto";
 import { CoachStreamEvent, createCoachStreamParser } from "../models/coach-stream";
@@ -25,8 +25,9 @@ import { coachModelForRequest } from "./coach-model-override";
 export type MessageSource = "followup";
 
 /* eslint-disable camelcase */
-async function reportSessionCleared(failure: RefreshFailure | undefined) {
+async function reportSessionCleared(failure: RefreshFailure | undefined, retryBody?: string) {
   // No failure: the refresh worked and the stream still answered 401 with the new token.
+  // That second 401's body says why the fresh token was rejected too.
   const { tags, extra } = failure
     ? await describeRefreshFailure(failure, "retry_401")
     : {
@@ -36,7 +37,7 @@ async function reportSessionCleared(failure: RefreshFailure | undefined) {
           entry_point: "retry_401",
           platform: Platform.OS,
         },
-        extra: {},
+        extra: { retry_body: retryBody },
       };
 
   Sentry.captureMessage("session_cleared_after_401", {
@@ -103,10 +104,14 @@ export async function streamCoachMessage(
       }
       if (token) response = await request(token);
       if (!token || response.status === 401) {
+        // Read the body before the auth check, so no other request can sign the user out in between,
+        // and before the `finally` below aborts the request.
+        const retryBody = token ? await response.text().catch(() => undefined) : undefined;
         // Like the API client: an unexpected sign-out gets a toast and one Sentry record.
         if (queryClient.getQueryData(AUTH_QUERY_KEY) === true) {
-          reportSessionCleared(refreshFailure).catch(() => {});
-          Toast.show({ type: "error", text1: i18n.t("errors.sessionExpired") });
+          reportSessionCleared(refreshFailure, retryBody).catch(() => {});
+          // No 「反馈」: the user is sent to sign-in next, where the feedback screen can't open.
+          showErrorToast(i18n.t("errors.sessionExpired"), { showFeedback: false });
         }
         await clearTokens();
         queryClient.setQueryData(AUTH_QUERY_KEY, false);
