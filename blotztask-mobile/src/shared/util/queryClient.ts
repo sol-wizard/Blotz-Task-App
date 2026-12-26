@@ -1,10 +1,20 @@
-import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import { focusManager, MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import { AppState } from "react-native";
 import { AxiosError, isAxiosError } from "axios";
 import NetInfo from "@react-native-community/netinfo";
 import { showErrorToast } from "@/shared/util/show-error-toast";
 import * as Sentry from "@sentry/react-native";
 import i18n from "@/i18n";
 import { isSessionKeptError } from "@/shared/services/api/refresh-failure";
+
+// TanStack's default focus listener uses browser `window` events, which React Native doesn't have,
+// so `refetchOnWindowFocus` never fired. Coming back to the app is "focus" here.
+focusManager.setEventListener((handleFocus) => {
+  const subscription = AppState.addEventListener("change", (state) => {
+    handleFocus(state === "active");
+  });
+  return () => subscription.remove();
+});
 
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({
@@ -16,6 +26,12 @@ export const queryClient = new QueryClient({
 
       if (__DEV__) console.error("[Query Error]", error);
       const sentryEventId = reportToSentry(error, "query");
+      // A background reload (e.g. coming back to the app offline) that never reached the API
+      // leaves the list the user already sees, so a "network error" toast would only be noise.
+      // This assumes every refetch of a query that already has data is a background one. If a
+      // user-triggered refresh is added (pull-to-refresh, a retry button), revisit this: an
+      // offline attempt there would otherwise give the user no feedback.
+      if (isAxiosError(error) && !error.response && query.state.data !== undefined) return;
       const isOffline = await isDeviceOffline(error);
 
       showErrorToast(getErrorMessage(error), {
@@ -30,6 +46,9 @@ export const queryClient = new QueryClient({
         return;
       }
       if (mutation.meta?.silent) return;
+      // DELETE is idempotent: a 404 on a delete the mutation flags means the item was already
+      // removed (on another device, or a double tap). The mutation refreshes its list in onSettled.
+      if (mutation.meta?.notFoundIsDone && isNotFoundError(error)) return;
 
       if (__DEV__) console.error("[Mutation Error]", error);
       const sentryEventId = reportToSentry(error, "mutation");
@@ -65,6 +84,10 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+export function isNotFoundError(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === 404;
+}
 
 async function isDeviceOffline(error: unknown): Promise<boolean> {
   if (!isAxiosError(error) || error.response) return false;

@@ -22,7 +22,10 @@ export const useSubtaskMutations = () => {
   const deleteSubtaskMutation = useMutation({
     mutationFn: ({ subtaskId, parentTaskId }: { subtaskId: number; parentTaskId: number }) =>
       deleteSubtask(subtaskId),
-    onSuccess: (_, variables) => {
+    // A 404 means it was already deleted elsewhere: no error toast (see queryClient.ts).
+    meta: { notFoundIsDone: true },
+    // Also on error, so a subtask already deleted elsewhere leaves the list.
+    onSettled: (_data, _error, variables) => {
       queryClient.invalidateQueries({ queryKey: subtaskKeys.all(variables.parentTaskId) });
       queryClient.invalidateQueries({ queryKey: taskKeys.all });
     },

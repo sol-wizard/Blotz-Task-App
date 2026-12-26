@@ -137,6 +137,8 @@ const useTaskMutations = () => {
 
   const deleteTaskMutation = useMutation({
     mutationFn: (task: TaskDetailDTO) => deleteTask(task.id!),
+    // A 404 means it was already deleted elsewhere: no error toast (see queryClient.ts).
+    meta: { notFoundIsDone: true },
     onSuccess: (_data, task) => {
       analytics.trackTaskDeleted({
         taskId: task.id!,
@@ -144,6 +146,9 @@ const useTaskMutations = () => {
         wasOverdue: parseISO(task.endTime).getTime() <= Date.now(),
         hasDeadline: task.isDeadline,
       });
+    },
+    // Also on error, so a task already deleted elsewhere leaves the list.
+    onSettled: (_data, _error, task) => {
       queryClient.invalidateQueries({ queryKey: taskKeys.all });
       invalidateSelectedDayTask(queryClient, task.startTime, task.endTime);
     },
@@ -151,7 +156,9 @@ const useTaskMutations = () => {
 
   const deleteRecurringOccurrenceMutation = useMutation({
     mutationFn: (payload: DeleteRecurringOccurrenceArgs) => deleteRecurringOccurrence(payload),
-    onSuccess: async (_data, task) => {
+    // A 404 means the series was already deleted elsewhere: no error toast (see queryClient.ts).
+    meta: { notFoundIsDone: true },
+    onSuccess: (_data, task) => {
       analytics.trackTaskDeleted({
         taskId: task.recurringTaskId,
         isRecurring: true,
@@ -161,7 +168,9 @@ const useTaskMutations = () => {
       if (!task.deleteFuture) {
         removeDeletedRecurringOccurrencesFromSelectedDayCaches(queryClient, task);
       }
-
+    },
+    // Also on error, so a series already deleted elsewhere leaves the list.
+    onSettled: async (_data, _error, task) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: taskKeys.all }),
         queryClient.invalidateQueries({ queryKey: ["ddl"] }),
