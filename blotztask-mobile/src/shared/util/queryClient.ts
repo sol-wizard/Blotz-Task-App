@@ -28,6 +28,9 @@ export const queryClient = new QueryClient({
       const sentryEventId = reportToSentry(error, "query");
       // A background reload (e.g. coming back to the app offline) that never reached the API
       // leaves the list the user already sees, so a "network error" toast would only be noise.
+      // This assumes every refetch of a query that already has data is a background one. If a
+      // user-triggered refresh is added (pull-to-refresh, a retry button), revisit this: an
+      // offline attempt there would otherwise give the user no feedback.
       if (isAxiosError(error) && !error.response && query.state.data !== undefined) return;
       const isOffline = await isDeviceOffline(error);
 
