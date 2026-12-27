@@ -7,7 +7,7 @@ namespace BlotzTask.Modules.ChatTaskGenerator.Services;
 public sealed class ResolveDateTimesRequest
 {
     public string Message { get; init; } = string.Empty;
-    public TimeZoneInfo TimeZone { get; init; }
+    public TimeZoneInfo TimeZone { get; init; } = TimeZoneInfo.Utc;
 
     /// <summary>
     /// Optional fixed reference point for "now". When set, the recognizer uses this
@@ -76,7 +76,7 @@ public class DateTimeResolveService
         if (resolution is not IDictionary<string, object> dict) return null;
         if (!dict.TryGetValue("values", out var valuesObj) || valuesObj is null) return null;
 
-    
+
         if (valuesObj is not List<Dictionary<string, string>> values || values.Count != 1) return null;
 
         var selectedTime = values[0];

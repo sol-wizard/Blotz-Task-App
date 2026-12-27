@@ -12,7 +12,7 @@ public class ExtractedTask
 
     [JsonPropertyName("title")]
     [Description("A short, descriptive name for the task")]
-    public string Title { get; set; }
+    public string Title { get; set; } = string.Empty;
 
     [JsonPropertyName("description")]
     [Description(

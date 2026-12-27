@@ -39,7 +39,10 @@
         <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
         <PackageReference Include="Serilog.Sinks.ApplicationInsights" Version="5.0.0" />
         <PackageReference Include="Sqids" Version="3.2.1" />
-        <PackageReference Include="Swashbuckle.AspNetCore" Version="10.1.0" />
+        <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
+        <!-- Pin transitive dependency from Microsoft.Data.SqlClient 6.1.1 (9.0.4 has NU1902/NU1903 advisories).
+            Remove once Microsoft.EntityFrameworkCore.SqlServer / SqlClient upgrades past 9.0.4. -->
+        <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.23" />
     </ItemGroup>
 
     <ItemGroup>
