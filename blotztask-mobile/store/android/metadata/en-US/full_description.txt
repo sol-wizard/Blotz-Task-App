@@ -1,23 +1,20 @@
-Focus made simple powered by AI.
+Too much in your head, and not enough of it on a list?
+Just say it. BlotzTask turns what you say into tasks, and helps you take them one small step at a time.
 
-Struggling to stay organized or overwhelmed by too many tasks?
-Our AI-powered to-do app helps you capture, break down, and complete tasks effortlessly — designed especially with ADHD minds in mind.
+Just say it — Hold the mic and say everything you need to get done, or type it if you prefer. AI turns it into a clear list, with the dates and times you mentioned.
 
-- Speak, don’t type — just talk, and your to-do list writes itself.
-- AI Task Breakdown — turn complex goals into clear, actionable steps.
-- Quick Notes — Capture inspiration and track your moods.
-- Smart Reminders — stay on track without the stress.
-- Built for ADHD users — clutter-free, calming interface designed to reduce overwhelm.
+Big goals, small steps — Stuck on something big? Tap Breakdown Task, and AI splits it into small pieces you can actually start.
 
-Whether you’re managing work, study, or daily routines, our intelligent assistant helps you take control — one step at a time.
+Notes and the gacha machine — Catch ideas in Notes before they fade. Can't decide what to do next? Spin the gacha machine and let it pick a note for you. AI can also estimate how long it will take.
 
-Why you’ll love it:
+Focus mode — Pick something to work on and start a focus timer. Add a soundscape, like a stream, a pine forest or a café, and get a gentle nudge to stretch along the way.
 
-Quick voice input — capture ideas the moment they pop up.
+Reminders and deadlines — Choose when you want a reminder, up to 2 days before. Mark something as a deadline and see how many days are left.
 
-Personalized AI suggestions — make planning feel easy.
+Today on your home screen — Add the widget to see today's date and your list for the day, without opening the app.
 
-Simple, beautiful design — no distractions, no chaos.
+You can also sort things into Work, Life, Learning and Health, see your days in a calendar, and collect badges as you go. BlotzTask is available in English and Simplified Chinese.
 
-Take back your focus.
-Start organizing your mind — effortlessly.
+BlotzTask is for you if starting is the hardest part, long lists make you freeze, or you've given up on apps that nag. It's built for ADHD minds: a calm, simple screen and gentle nudges, never pressure.
+
+One small step at a time. Just say it.
